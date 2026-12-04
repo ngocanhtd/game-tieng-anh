@@ -1,0 +1,680 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repeat & Remember</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #d9f2ff, #f4e5ff);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.game {
+  width: 100%;
+  max-width: 650px;
+  background: white;
+  border-radius: 25px;
+  padding: 25px;
+  text-align: center;
+  box-shadow: 0 8px 25px #00000018;
+}
+
+h1 {
+  color: #5265cf;
+  margin: 5px 0 15px;
+  font-size: 30px;
+}
+
+.progress {
+  color: #666;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+
+.progress-bar {
+  height: 12px;
+  background: #e9e9f5;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #6d83ee;
+  transition: width .3s;
+}
+
+.listen-btn {
+  background: #526de0;
+  color: white;
+  border: none;
+  border-radius: 16px;
+  padding: 17px 25px;
+  font-size: 21px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-bottom: 20px;
+}
+
+.listen-btn:active {
+  transform: scale(.97);
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.option {
+  border: 3px solid #e5e8f5;
+  background: #fafbff;
+  border-radius: 17px;
+  padding: 10px;
+  cursor: pointer;
+  min-width: 0;
+  transition: .15s;
+}
+
+.option:hover:not(:disabled) {
+  border-color: #8294ed;
+  transform: translateY(-2px);
+}
+
+.option img {
+  width: 100%;
+  height: 125px;
+  object-fit: contain;
+  display: block;
+  margin: auto;
+}
+
+.option .word {
+  font-size: 21px;
+  font-weight: bold;
+  color: #333;
+  padding: 8px 0 4px;
+  display: none;
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.option.wrong {
+  border-color: #ef7777;
+  background: #fff0f0;
+  cursor: not-allowed;
+}
+
+.option.correct {
+  border-color: #43bd80;
+  background: #eafff2;
+}
+
+#feedback {
+  min-height: 35px;
+  margin: 17px 0;
+  font-size: 19px;
+  font-weight: bold;
+}
+
+.next-btn,
+.restart-btn {
+  border: none;
+  border-radius: 14px;
+  padding: 14px 25px;
+  font-size: 19px;
+  font-weight: bold;
+  color: white;
+  background: #36ad7a;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.next-btn:disabled {
+  background: #c7c7c7;
+  cursor: not-allowed;
+}
+
+.score {
+  color: #666;
+  margin: 15px 0;
+  font-weight: bold;
+}
+
+#finish {
+  display: none;
+}
+
+#finish h2 {
+  color: #36ad7a;
+  font-size: 27px;
+}
+
+@media (max-width: 420px) {
+  .game {
+    padding: 16px;
+  }
+
+  .option img {
+    height: 105px;
+  }
+
+  .option .word {
+    font-size: 18px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+  <div id="playing">
+
+    <h1>🌟 Repeat & Remember 🌟</h1>
+
+    <div class="progress">
+      Question <span id="questionNumber">1</span> /
+      <span id="totalQuestions">50</span>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <button class="listen-btn" onclick="speak()">
+      🔊 LISTEN AGAIN
+    </button>
+
+    <div class="answers" id="answers"></div>
+
+    <div id="feedback">
+      Listen and choose! 👂
+    </div>
+
+    <div class="score" id="score">
+      ⭐ Correct on first try: 0
+    </div>
+
+    <button class="next-btn" id="nextBtn"
+      onclick="nextQuestion()" disabled>
+      NEXT QUESTION ➜
+    </button>
+
+  </div>
+
+  <div id="finish">
+
+    <h2>🎉 AMAZING JOB! 🎉</h2>
+
+    <p>You finished all the questions!</p>
+
+    <h3 id="finalScore"></h3>
+
+    <button class="restart-btn" onclick="restartGame()">
+      PLAY AGAIN 🔄
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+
+// ===================================
+// 1. VOCABULARY
+// ===================================
+
+const words = [
+  {
+    word: "plus",
+    image: "img/plus.png",
+    audio: "audio/plus.mp3"
+  },
+  {
+    word: "minus",
+    image: "img/minus.png",
+    audio: "audio/minus.mp3"
+  },
+  {
+    word: "times",
+    image: "img/times.png",
+    audio: "audio/times.mp3"
+  },
+  {
+    word: "equals",
+    image: "img/equals.png",
+    audio: "audio/equals.mp3"
+  },
+  {
+    word: "paint",
+    image: "img/paint.png",
+    audio: "audio/paint.mp3"
+  },
+  {
+    word: "paper",
+    image: "img/paper.png",
+    audio: "audio/paper.mp3"
+  },
+  {
+    word: "chalk",
+    image: "img/chalk.png",
+    audio: "audio/chalk.mp3"
+  },
+  {
+    word: "glue",
+    image: "img/glue.png",
+    audio: "audio/glue.mp3"
+  },
+  {
+    word: "tape",
+    image: "img/tape.png",
+    audio: "audio/tape.mp3"
+  },
+  {
+    word: "yarn",
+    image: "img/yarn.png",
+    audio: "audio/yarn.mp3"
+  },
+{
+  word: "circle",
+  image: "img/circle.png",
+  audio: "audio/circle.mp3"
+},
+{
+  word: "square",
+  image: "img/square.png",
+  audio: "audio/square.mp3"
+},
+{
+  word: "triangle",
+  image: "img/triangle.png",
+  audio: "audio/triangle.mp3"
+},
+{
+  word: "rectangle",
+  image: "img/rectangle.png",
+  audio: "audio/rectangle.mp3"
+}
+];
+
+// ===================================
+// 2. GAME SETTINGS
+// ===================================
+
+const REPEAT_COUNT = 1;
+
+let questions = [];
+let currentIndex = 0;
+let current = null;
+
+let firstTryScore = 0;
+let firstAttempt = true;
+let answered = false;
+
+const audioPlayer = new Audio();
+
+// ===================================
+// 3. SHUFFLE
+// ===================================
+
+function shuffle(array) {
+  const result = [...array];
+
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [result[i], result[j]] =
+    [result[j], result[i]];
+  }
+
+  return result;
+}
+
+// ===================================
+// 4. CREATE QUESTIONS
+// Mỗi từ xuất hiện 5 lần
+// Không xuất hiện liên tiếp
+// ===================================
+
+function createQuestions() {
+
+  questions = [];
+
+  words.forEach(item => {
+    for (let i = 0; i < REPEAT_COUNT; i++) {
+      questions.push(item);
+    }
+  });
+
+  let valid = false;
+
+  while (!valid) {
+
+    questions = shuffle(questions);
+
+    valid = true;
+
+    for (let i = 1; i < questions.length; i++) {
+
+      if (questions[i].word === questions[i - 1].word) {
+        valid = false;
+        break;
+      }
+
+    }
+
+  }
+
+}
+
+// ===================================
+// 5. SHOW QUESTION
+// ===================================
+
+function showQuestion() {
+
+  if (currentIndex >= questions.length) {
+    finishGame();
+    return;
+  }
+
+  current = questions[currentIndex];
+
+  firstAttempt = true;
+  answered = false;
+
+  document.getElementById("questionNumber").textContent =
+    currentIndex + 1;
+
+  document.getElementById("totalQuestions").textContent =
+    questions.length;
+
+  document.getElementById("progressFill").style.width =
+    (currentIndex / questions.length * 100) + "%";
+
+  document.getElementById("feedback").textContent =
+    "Listen and choose! 👂";
+
+  document.getElementById("feedback").style.color =
+    "#333";
+
+  document.getElementById("nextBtn").disabled = true;
+
+  // Tạo 4 lựa chọn
+
+  let options = [current];
+
+  const otherWords = shuffle(
+    words.filter(item => item.word !== current.word)
+  );
+
+  options = options.concat(otherWords.slice(0, 3));
+
+  options = shuffle(options);
+
+  const answers = document.getElementById("answers");
+
+  answers.innerHTML = "";
+
+  options.forEach(item => {
+
+    const button = document.createElement("button");
+
+    button.className = "option";
+
+    const img = document.createElement("img");
+
+    img.src = item.image;
+    img.alt = item.word;
+
+    img.onerror = function() {
+      this.style.display = "none";
+    };
+
+    const label = document.createElement("div");
+
+    label.className = "word";
+    label.textContent = item.word;
+
+    // ẨN TỪ TIẾNG ANH BAN ĐẦU
+    label.style.display = "none";
+
+    button.appendChild(img);
+    button.appendChild(label);
+
+    button.onclick = function() {
+      checkAnswer(item, button);
+    };
+
+    answers.appendChild(button);
+
+  });
+
+  // Tự động phát âm thanh khi sang câu mới
+
+  setTimeout(() => {
+
+    if (!answered && current === questions[currentIndex]) {
+      speak();
+    }
+
+  }, 500);
+
+}
+
+// ===================================
+// 6. PLAY AUDIO
+// ===================================
+
+function speak() {
+
+  if (!current || answered) return;
+
+  audioPlayer.pause();
+  audioPlayer.currentTime = 0;
+
+  audioPlayer.src = current.audio;
+
+  audioPlayer.load();
+
+  audioPlayer.play().catch(error => {
+
+    document.getElementById("feedback").textContent =
+      "Cannot play audio. Please check MP3 files!";
+
+    console.error("Audio error:", error);
+
+  });
+
+}
+
+// ===================================
+// 7. CHECK ANSWER
+// Sai: cho chọn lại
+// Đúng: hiện từ tiếng Anh
+// ===================================
+
+function checkAnswer(item, button) {
+
+  if (answered || button.disabled) return;
+
+  const feedback = document.getElementById("feedback");
+
+  if (item.word === current.word) {
+
+    // ĐÚNG
+
+    answered = true;
+
+    button.classList.add("correct");
+
+    // CHỈ HIỆN TỪ KHI BÉ CHỌN ĐÚNG
+
+    const label = button.querySelector(".word");
+
+    label.textContent = item.word;
+    label.style.display = "block";
+
+    if (firstAttempt) {
+
+      firstTryScore++;
+
+      document.getElementById("score").textContent =
+        "⭐ Correct on first try: " + firstTryScore;
+
+    }
+
+    feedback.textContent =
+      "👍 CORRECT! WELL DONE!";
+
+    feedback.style.color = "#28a66b";
+
+    // Khóa tất cả đáp án khi đúng
+
+    document.querySelectorAll(".option").forEach(option => {
+      option.disabled = true;
+    });
+
+    document.getElementById("nextBtn").disabled = false;
+
+    audioPlayer.pause();
+
+  } else {
+
+    // SAI
+
+    firstAttempt = false;
+
+    button.classList.add("wrong");
+
+    // Chỉ khóa hình đã chọn sai
+
+    // Không hiện chữ đáp án
+
+    button.disabled = true;
+
+    feedback.textContent =
+      "❌ TRY AGAIN! YOU CAN DO IT!";
+
+    feedback.style.color = "#e16b6b";
+
+  }
+
+}
+
+// ===================================
+// 8. NEXT QUESTION
+// ===================================
+
+function nextQuestion() {
+
+  if (!answered) return;
+
+  audioPlayer.pause();
+
+  currentIndex++;
+
+  showQuestion();
+
+}
+
+// ===================================
+// 9. FINISH GAME
+// ===================================
+
+function finishGame() {
+
+  audioPlayer.pause();
+
+  document.getElementById("playing").style.display =
+    "none";
+
+  document.getElementById("finish").style.display =
+    "block";
+
+  document.getElementById("progressFill").style.width =
+    "100%";
+
+  document.getElementById("finalScore").textContent =
+    "⭐ Correct on first try: " +
+    firstTryScore + " / " + questions.length;
+
+}
+
+// ===================================
+// 10. RESTART GAME
+// ===================================
+
+function restartGame() {
+
+  audioPlayer.pause();
+
+  currentIndex = 0;
+
+  firstTryScore = 0;
+
+  current = null;
+
+  document.getElementById("playing").style.display =
+    "block";
+
+  document.getElementById("finish").style.display =
+    "none";
+
+  document.getElementById("score").textContent =
+    "⭐ Correct on first try: 0";
+
+  createQuestions();
+
+  showQuestion();
+
+}
+
+// ===================================
+// 11. START GAME
+// ===================================
+
+if (words.length < 4) {
+
+  document.getElementById("feedback").textContent =
+    "Please add at least 4 different words!";
+
+  document.querySelector(".listen-btn").disabled = true;
+
+  document.getElementById("nextBtn").disabled = true;
+
+} else {
+
+  createQuestions();
+
+  showQuestion();
+
+}
+
+</script>
+
+</body>
+</html>
