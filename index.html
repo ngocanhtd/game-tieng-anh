@@ -3,477 +3,1498 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Listen & Choose - English Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Dream Room - English Game</title>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  padding:16px;
+  font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#dff5ff,#fce7f3);
+  color:#29334d;
 }
 
-body {
-  margin: 0;
-  padding: 20px;
-  font-family: Arial, sans-serif;
-  background: linear-gradient(135deg, #dff5ff, #fff0f6);
-  color: #26334d;
-  text-align: center;
+.container{max-width:1050px;margin:auto}
+
+h1{text-align:center;color:#7654b8;margin:5px 0}
+.subtitle{text-align:center;margin:0 0 16px;color:#65708b}
+
+.panel{
+  background:white;
+  border-radius:22px;
+  padding:18px;
+  margin-bottom:16px;
+  box-shadow:0 5px 18px #62708b20;
 }
 
-.container {
-  max-width: 850px;
-  margin: auto;
-  background: white;
-  padding: 25px;
-  border-radius: 25px;
-  box-shadow: 0 8px 25px #00000015;
+/* ROOM */
+
+.stars{
+  font-size:23px;
+  text-align:center;
+  color:#efa900;
+  font-weight:bold;
 }
 
-h1 {
-  color: #5267d8;
-  margin-top: 5px;
+.room-tabs{
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:16px 0;
 }
 
-.subtitle {
-  color: #777;
-  margin-bottom: 20px;
+.room-tab{
+  border:2px solid #e6def8;
+  background:#faf7ff;
+  color:#65518e;
+  padding:11px 15px;
+  border-radius:14px;
+  font-weight:bold;
+  cursor:pointer;
 }
 
-.progress {
-  font-size: 17px;
-  font-weight: bold;
-  margin: 15px;
+.room-tab.active{
+  border-color:#f5ae32;
+  background:#fff6d9;
 }
 
-button {
-  border: none;
-  cursor: pointer;
-  font-weight: bold;
-  font-size: 17px;
-  border-radius: 15px;
-  padding: 14px 24px;
-  transition: 0.2s;
+.room-tab:disabled{
+  opacity:.4;
+  cursor:not-allowed;
 }
 
-button:active {
-  transform: scale(0.96);
+.room{
+  position:relative;
+  height:360px;
+  overflow:hidden;
+  border:5px solid #fff;
+  border-radius:18px;
+  background:linear-gradient(#ffe9c9 0 72%,#c9956a 72%);
+  isolation:isolate;
+  touch-action:pan-y;
 }
 
-.listen-btn {
-  background: #5267e8;
-  color: white;
-  font-size: 21px;
-  padding: 17px 35px;
-  box-shadow: 0 5px 0 #3548b5;
+.room:before{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:0;
+  height:8px;
+  background:#f4b6a3;
+  z-index:0;
 }
 
-.listen-btn:hover {
-  background: #4056d2;
+.room.study{
+  background:linear-gradient(#dceeff 0 72%,#b58b67 72%);
+}
+.room.study:before{background:#92c5e9}
+
+.room.playroom{
+  background:linear-gradient(#ffe1ed 0 72%,#bd987c 72%);
+}
+.room.playroom:before{background:#f3a7c5}
+
+.window{
+  position:absolute;
+  left:7%;
+  top:12%;
+  width:100px;
+  height:85px;
+  border:7px solid #fff;
+  background:#b8e8ff;
+  border-radius:8px;
+  box-shadow:inset 0 0 0 3px #8bc8e8;
+  z-index:1;
 }
 
-.choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 28px;
+.window:before{
+  content:"";
+  position:absolute;
+  left:43%;
+  top:0;
+  bottom:0;
+  width:5px;
+  background:white;
 }
 
-.choice {
-  background: #f5f7ff;
-  border: 3px solid #e0e5ff;
-  padding: 12px;
-  min-width: 0;
-  min-height: 190px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.window:after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:43%;
+  height:5px;
+  background:white;
 }
 
-.choice:hover:not(:disabled) {
-  border-color: #8494ff;
-  background: #eef0ff;
+.curtain{
+  position:absolute;
+  left:4%;
+  top:10%;
+  width:112px;
+  height:94px;
+  border-left:9px solid #f19db8;
+  border-right:9px solid #f19db8;
+  pointer-events:none;
+  z-index:2;
 }
 
-.choice img {
-  width: 100%;
-  height: 125px;
-  object-fit: contain;
-  margin-bottom: 8px;
+.tom{
+  position:absolute;
+  left:50%;
+  bottom:8px;
+  transform:translateX(-50%);
+  width:125px;
+  height:155px;
+  object-fit:contain;
+  z-index:2;
+  pointer-events:none;
 }
 
-.choice .name {
-  font-size: 21px;
-  font-weight: bold;
-  color: #3548b5;
+.tom-fallback{
+  display:none;
+  position:absolute;
+  left:50%;
+  bottom:8px;
+  transform:translateX(-50%);
+  font-size:85px;
+  z-index:2;
+  pointer-events:none;
 }
 
-.choice.correct {
-  background: #d8f9df;
-  border-color: #36b85a;
+.room-title{
+  position:absolute;
+  top:12px;
+  right:14px;
+  background:#fff9;
+  border-radius:12px;
+  padding:7px 12px;
+  font-weight:bold;
+  color:#7654b8;
+  z-index:4;
+  pointer-events:none;
 }
 
-.choice.wrong {
-  background: #ffe0e0;
-  border-color: #ef5656;
+/* FREE DECORATION */
+
+.placed-item{
+  position:absolute;
+  width:90px;
+  height:90px;
+  transform:translate(-50%,-50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:grab;
+  z-index:5;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
 }
 
-.choice:disabled {
-  cursor: default;
-  opacity: 1;
+.placed-item img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  pointer-events:none;
+  -webkit-user-drag:none;
 }
 
-.feedback {
-  min-height: 45px;
-  margin: 20px 0 10px;
-  font-size: 22px;
-  font-weight: bold;
+.placed-item .item-fallback{
+  font-size:55px;
+  line-height:1;
+  pointer-events:none;
 }
 
-.next-btn {
-  background: #ffb83e;
-  color: #493000;
-  box-shadow: 0 4px 0 #dc9424;
-  display: none;
+.placed-item.dragging{
+  cursor:grabbing;
+  z-index:20;
+  filter:drop-shadow(0 4px 5px #3335);
 }
 
-.next-btn.show {
-  display: inline-block;
+.placed-item.selected{
+  outline:2px dashed #ffb52e;
+  outline-offset:3px;
+  border-radius:10px;
 }
 
-.restart-btn {
-  background: #28b77a;
-  color: white;
-  margin-top: 15px;
+.hint{
+  text-align:center;
+  font-size:13px;
+  color:#667085;
+  margin:10px 0;
+  min-height:18px;
 }
 
-.note {
-  color: #888;
-  font-size: 13px;
-  margin-top: 20px;
+.decorations{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-top:10px;
 }
 
-@media (max-width: 480px) {
-  body {
-    padding: 10px;
-  }
+.decor{
+  border:2px solid #e6def8;
+  background:#faf7ff;
+  border-radius:14px;
+  padding:9px 12px;
+  cursor:pointer;
+  font-size:14px;
+  font-weight:bold;
+  color:#65518e;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
 
-  .container {
-    padding: 15px;
-  }
+.decor:disabled{
+  opacity:.35;
+  cursor:not-allowed;
+}
 
-  .choice {
-    min-height: 155px;
-  }
+.decor.active{
+  border-color:#f5ae32;
+  background:#fff6d9;
+}
 
-  .choice img {
-    height: 100px;
-  }
+.decor-thumb{
+  width:42px;
+  height:42px;
+  object-fit:contain;
+}
 
-  .choice .name {
-    font-size: 18px;
-  }
+.decor-fallback{
+  display:none;
+  font-size:28px;
+}
 
-  .listen-btn {
-    width: 100%;
-  }
+.reset-buttons{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:15px;
+}
+
+.reset-buttons button{
+  border:0;
+  border-radius:25px;
+  padding:12px 20px;
+  font-weight:bold;
+  font-size:14px;
+  cursor:pointer;
+}
+
+.reset-room-btn{
+  background:#55b98a;
+  color:white;
+}
+
+.reset-all-btn{
+  background:#8c6bd1;
+  color:white;
+}
+
+/* QUIZ */
+
+.game-top{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+.progress{
+  height:12px;
+  background:#eee;
+  border-radius:20px;
+  overflow:hidden;
+  margin:12px 0;
+}
+
+#bar{
+  height:100%;
+  width:0;
+  background:#8c6bd1;
+  transition:.3s;
+}
+
+#questionText{
+  text-align:center;
+  font-size:19px;
+  font-weight:bold;
+}
+
+button{font-family:inherit}
+
+.listen{
+  display:block;
+  margin:12px auto;
+  background:#6e59b8;
+  color:white;
+  border:0;
+  border-radius:30px;
+  padding:12px 24px;
+  font-weight:bold;
+  cursor:pointer;
+  font-size:15px;
+}
+
+.answers{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-top:16px;
+}
+
+.answer{
+  background:#fff;
+  border:3px solid #e9e5f2;
+  border-radius:16px;
+  padding:10px;
+  cursor:pointer;
+  min-width:0;
+}
+
+.answer img{
+  width:100%;
+  height:110px;
+  object-fit:contain;
+}
+
+.answer .fallback{
+  font-size:52px;
+  display:none;
+  height:110px;
+  align-items:center;
+  justify-content:center;
+}
+
+.answer .word{
+  display:none;
+  font-weight:bold;
+  color:#6245a5;
+  margin-top:5px;
+}
+
+.answer.correct{
+  border-color:#35b875;
+  background:#edfff5;
+}
+
+.answer.wrong{
+  border-color:#f19a9a;
+  background:#fff0f0;
+  opacity:.55;
+}
+
+.answer:disabled{cursor:default}
+
+.feedback{
+  text-align:center;
+  font-weight:bold;
+  font-size:20px;
+  min-height:30px;
+  margin:14px 0;
+}
+
+.next,.again{
+  display:block;
+  margin:10px auto;
+  border:0;
+  border-radius:25px;
+  padding:12px 28px;
+  font-weight:bold;
+  font-size:16px;
+  cursor:pointer;
+}
+
+.next{
+  background:#ffbf55;
+  color:#543b14;
+}
+
+.again{
+  background:#8c6bd1;
+  color:white;
+}
+
+.next:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+}
+
+.small{
+  text-align:center;
+  color:#737b90;
+  font-size:13px;
+}
+
+.finish{
+  text-align:center;
+  display:none;
+}
+
+@media(max-width:650px){
+  body{padding:9px}
+  .panel{padding:12px}
+  .answers{grid-template-columns:repeat(2,1fr)}
+  .answer img,.answer .fallback{height:95px}
+  .room{height:330px}
+  .tom{width:105px;height:135px}
+  .window{width:78px;height:70px}
+  .curtain{width:90px;height:80px}
+  .room-tab{font-size:12px;padding:9px 10px}
+  .decor-thumb{width:34px;height:34px}
+  .placed-item{width:72px;height:72px}
+  .placed-item .item-fallback{font-size:45px}
 }
 </style>
 </head>
 
 <body>
-
 <div class="container">
 
-  <h1>🎧 LISTEN & CHOOSE</h1>
-  <div class="subtitle">Listen carefully and choose the correct picture!</div>
+<h1>🏡 MY DREAM ROOM 🏡</h1>
+<p class="subtitle">
+Listen, choose, collect stars and decorate Tom's rooms!
+</p>
 
-  <div class="progress" id="progress">Question 1 / 4</div>
+<!-- ROOMS -->
 
-  <button class="listen-btn" id="listen">
-    🔊 LISTEN TO THE WORD
-  </button>
+<section class="panel">
 
-  <div class="choices" id="choices"></div>
-
-  <div class="feedback" id="feedback">
-    Listen and choose!
+  <div class="stars">
+    ⭐ My stars: <span id="starCount">0</span>
   </div>
 
-  <button class="next-btn" id="next">
+  <div class="room-tabs" id="roomTabs"></div>
+
+  <div class="room bedroom" id="room">
+
+    <div class="window"></div>
+    <div class="curtain"></div>
+
+    <div class="room-title" id="roomTitle"></div>
+
+    <img class="tom" src="img/tom.png" alt="Tom"
+      onerror="this.style.display='none';
+      document.getElementById('tomFallback').style.display='block'">
+
+    <div class="tom-fallback" id="tomFallback">🐱</div>
+
+  </div>
+
+  <p class="hint" id="roomHint">
+    Choose a decoration, then tap anywhere in the room to place it.
+    Drag placed objects to move them!
+  </p>
+
+  <div class="decorations" id="decorations"></div>
+
+  <div class="reset-buttons">
+
+    <button class="reset-room-btn" onclick="resetRoom()">
+      🏠 RESET ROOMS
+    </button>
+
+    <button class="reset-all-btn" onclick="resetEverything()">
+      🔄 RESET EVERYTHING
+    </button>
+
+  </div>
+
+</section>
+
+<!-- QUIZ -->
+
+<section class="panel" id="quizPanel">
+
+  <div class="game-top">
+    <strong id="questionNumber">Question 1</strong>
+    <strong id="score">Correct: 0</strong>
+  </div>
+
+  <div class="progress">
+    <div id="bar"></div>
+  </div>
+
+  <div id="questionText">
+    Listen and choose the correct picture!
+  </div>
+
+  <button class="listen" onclick="playAudio()">
+    🔊 LISTEN AGAIN
+  </button>
+
+  <div class="answers" id="answers"></div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <button class="next" id="nextBtn"
+    onclick="nextQuestion()" disabled>
     NEXT QUESTION ➜
   </button>
 
-  <div>
-    <button class="restart-btn" id="restart">
-      🔄 PLAY AGAIN
-    </button>
-  </div>
+  <p class="small">
+    Choose the correct picture.
+    You can try again if you choose the wrong one!
+  </p>
 
-  <div class="note">
-    Listen to the word and choose the correct answer.
-  </div>
+</section>
+
+<!-- FINISH -->
+
+<section class="panel finish" id="finishPanel">
+
+  <h2>🎉 WELL DONE! 🎉</h2>
+
+  <p>You finished all the words!</p>
+
+  <div style="font-size:48px">🏆 ⭐ 🏆</div>
+
+  <p id="finalScore"></p>
+
+  <button class="again" onclick="restartGame()">
+    PLAY AGAIN
+  </button>
+
+</section>
 
 </div>
 
 <script>
 
-// ==================================
-// 1. DANH SÁCH TỪ VỰNG
-// ==================================
+// =================================
+// VOCABULARY
+// Thêm từ mới vào danh sách này
+// =================================
 
 const words = [
-{
-  word: "paint",
-  image: "img/paint.png",
-  audio: "audio/paint.mp3"
-},
-{
-  word: "paper",
-  image: "img/paper.png",
-  audio: "audio/paper.mp3"
-},
-{
-  word: "chalk",
-  image: "img/chalk.png",
-  audio: "audio/chalk.mp3"
-},
-{
-  word: "glue",
-  image: "img/glue.png",
-  audio: "audio/glue.mp3"
-},
-{
-  word: "tape",
-  image: "img/tape.png",
-  audio: "audio/tape.mp3"
-},
-{
-  word: "yarn",
-  image: "img/yarn.png",
-  audio: "audio/yarn.mp3"
-},
-{
-  word: "plus",
-  image: "img/plus.png",
-  audio: "audio/plus.mp3"
-},
-{
-  word: "minus",
-  image: "img/minus.png",
-  audio: "audio/minus.mp3"
-},
-{
-  word: "times",
-  image: "img/times.png",
-  audio: "audio/times.mp3"
-},
-{
-  word: "equals",
-  image: "img/equals.png",
-  audio: "audio/equals.mp3"
-}
+
+  {word:"plus",image:"img/plus.png",audio:"audio/plus.mp3",emoji:"➕"},
+  {word:"minus",image:"img/minus.png",audio:"audio/minus.mp3",emoji:"➖"},
+  {word:"times",image:"img/times.png",audio:"audio/times.mp3",emoji:"✖️"},
+
+  {word:"paint",image:"img/paint.png",audio:"audio/paint.mp3",emoji:"🎨"},
+  {word:"paper",image:"img/paper.png",audio:"audio/paper.mp3",emoji:"📄"},
+  {word:"chalk",image:"img/chalk.png",audio:"audio/chalk.mp3",emoji:"🖍️"},
+  {word:"glue",image:"img/glue.png",audio:"audio/glue.mp3",emoji:"🧴"},
+  {word:"tape",image:"img/tape.png",audio:"audio/tape.mp3",emoji:"🩹"},
+  {word:"yarn",image:"img/yarn.png",audio:"audio/yarn.mp3",emoji:"🧶"},
+
+  {word:"circle",image:"img/circle.png",audio:"audio/circle.mp3",emoji:"⚪"},
+  {word:"square",image:"img/square.png",audio:"audio/square.mp3",emoji:"🟦"},
+  {word:"triangle",image:"img/triangle.png",audio:"audio/triangle.mp3",emoji:"🔺"},
+  {word:"rectangle",image:"img/rectangle.png",audio:"audio/rectangle.mp3",emoji:"▭"},
+
+  {word:"listen",image:"img/listen.png",audio:"audio/listen.mp3",emoji:"👂"},
+  {word:"point",image:"img/point.png",audio:"audio/point.mp3",emoji:"👆"},
+  {word:"count",image:"img/count.png",audio:"audio/count.mp3",emoji:"🔢"},
+  {word:"talk",image:"img/talk.png",audio:"audio/talk.mp3",emoji:"🗣️"},
+  {word:"ask",image:"img/ask.png",audio:"audio/ask.mp3",emoji:"❓"},
+  {word:"answer",image:"img/answer.png",audio:"audio/answer.mp3",emoji:"💬"},
+
+  {word:"leaf",image:"img/leaf.png",audio:"audio/leaf.mp3",emoji:"🍃"},
+  {word:"lemons",image:"img/lemons.png",audio:"audio/lemons.mp3",emoji:"🍋"},
+  {word:"lake",image:"img/lake.png",audio:"audio/lake.mp3",emoji:"🏞️"},
+
+  {word:"head",image:"img/head.png",audio:"audio/head.mp3",emoji:"🙂"},
+  {word:"hair",image:"img/hair.png",audio:"audio/hair.mp3",emoji:"💇"},
+  {word:"hand",image:"img/hand.png",audio:"audio/hand.mp3",emoji:"✋"},
+  {word:"foot",image:"img/foot.png",audio:"audio/foot.mp3",emoji:"🦶"},
+  {word:"face",image:"img/face.png",audio:"audio/face.mp3",emoji:"😊"},
+  {word:"turtle",image:"img/turtle.png",audio:"audio/turtle.mp3",emoji:"🐢"},
+  {word:"tiger",image:"img/tiger.png",audio:"audio/tiger.mp3",emoji:"🐯"},
+  {word:"noodle",image:"img/noodle.png",audio:"audio/noodle.mp3",emoji:"🍜"},
+
+  {word:"one",image:"img/one.png",audio:"audio/one.mp3",emoji:"1️⃣"},
+  {word:"two",image:"img/two.png",audio:"audio/two.mp3",emoji:"2️⃣"},
+  {word:"three",image:"img/three.png",audio:"audio/three.mp3",emoji:"3️⃣"},
+  {word:"four",image:"img/four.png",audio:"audio/four.mp3",emoji:"4️⃣"},
+  {word:"five",image:"img/five.png",audio:"audio/five.mp3",emoji:"5️⃣"},
+  {word:"six",image:"img/six.png",audio:"audio/six.mp3",emoji:"6️⃣"},
+  {word:"seven",image:"img/seven.png",audio:"audio/seven.mp3",emoji:"7️⃣"},
+  {word:"eight",image:"img/eight.png",audio:"audio/eight.mp3",emoji:"8️⃣"},
+  {word:"nine",image:"img/nine.png",audio:"audio/nine.mp3",emoji:"9️⃣"},
+  {word:"ten",image:"img/ten.png",audio:"audio/ten.mp3",emoji:"🔟"},
+
+  {word:"window",image:"img/window.png",audio:"audio/window.mp3",emoji:"🪟"},
+  {word:"wash",image:"img/washing.png",audio:"audio/washing.mp3",emoji:"🧼"},
+  {word:"water",image:"img/water.png",audio:"audio/water.mp3",emoji:"💧"},
+
+  {word:"notebook",image:"img/notebook.png",audio:"audio/notebook.mp3",emoji:"📓"},
+  {word:"pencil case",image:"img/pencil_case.png",audio:"audio/pencil_case.mp3",emoji:"🖊️"},
+  {word:"eraser",image:"img/eraser.png",audio:"audio/eraser.mp3",emoji:"🧽"},
+  {word:"book",image:"img/book.png",audio:"audio/book.mp3",emoji:"📘"},
+  {word:"ruler",image:"img/ruler.png",audio:"audio/ruler.mp3",emoji:"📏"},
+  {word:"pen",image:"img/pen.png",audio:"audio/pen.mp3",emoji:"🖊️"},
+  {word:"backpack",image:"img/backpack.png",audio:"audio/backpack.mp3",emoji:"🎒"}
+
 ];
 
-// ==================================
-// 2. BIẾN GAME
-// ==================================
+// =================================
+// ROOM DATA
+// Đồ trang trí độc lập với từ vựng
+// =================================
+
+const rooms = [
+
+  {
+    name:"Bedroom",
+    emoji:"🛏️",
+    unlock:0,
+    theme:"bedroom",
+
+    furniture:[
+      {name:"Bed",emoji:"🛏️",image:"furniture/bed.png",unlock:1},
+      {name:"Wardrobe",emoji:"🚪",image:"furniture/wardrobe.png",unlock:3},
+      {name:"Rug",emoji:"🟫",image:"furniture/rug.png",unlock:5},
+      {name:"Curtains",emoji:"🪟",image:"furniture/curtains.png",unlock:7},
+      {name:"Clock",emoji:"🕒",image:"furniture/clock.png",unlock:9}
+    ]
+  },
+
+  {
+    name:"Study Room",
+    emoji:"📚",
+    unlock:20,
+    theme:"study",
+
+    furniture:[
+      {name:"Desk",emoji:"🪑",image:"furniture/desk.png",unlock:20},
+      {name:"Chair",emoji:"💺",image:"furniture/chair.png",unlock:23},
+      {name:"Bookshelf",emoji:"📚",image:"furniture/bookshelf.png",unlock:26},
+      {name:"Globe",emoji:"🌎",image:"furniture/globe.png",unlock:29},
+      {name:"Calendar",emoji:"📅",image:"furniture/calendar.png",unlock:32}
+    ]
+  },
+
+  {
+    name:"Playroom",
+    emoji:"🎠",
+    unlock:35,
+    theme:"playroom",
+
+    furniture:[
+      {name:"Slide",emoji:"🛝",image:"furniture/slide.png",unlock:35},
+      {name:"Toy Car",emoji:"🚗",image:"furniture/toy_car.png",unlock:38},
+      {name:"Dollhouse",emoji:"🏠",image:"furniture/dollhouse.png",unlock:41},
+      {name:"Rocking Horse",emoji:"🐴",image:"furniture/rocking_horse.png",unlock:44},
+      {name:"Play Tent",emoji:"⛺",image:"furniture/play_tent.png",unlock:47}
+    ]
+  }
+
+];
+
+// =================================
+// GAME VARIABLES
+// =================================
 
 let questions = [];
-let currentIndex = 0;
-let current = null;
+let current = 0;
+let currentWord = null;
 let answered = false;
-let score = 0;
+let correctCount = 0;
+
+let stars = Number(
+  localStorage.getItem("dreamRoomStars") || 0
+);
+
+let currentRoom = 0;
+let selectedDecoration = null;
+
+// Dữ liệu vị trí đồ vật tự do
+// Dùng key riêng để không nhầm dữ liệu 5 ô cũ
+function loadPlacedItems(){
+
+  try{
+
+    const saved = JSON.parse(
+      localStorage.getItem("dreamRoomFreePlaced") || "{}"
+    );
+
+    if(saved && typeof saved === "object"){
+      return saved;
+    }
+
+  }catch(error){
+
+    console.warn("Could not load room decorations",error);
+
+  }
+
+  return {};
+
+}
+
+let placed = loadPlacedItems();
 
 let audioPlayer = new Audio();
 
-// ==================================
-// 3. TRỘN THỨ TỰ
-// ==================================
+// Trạng thái kéo đồ
+let activeDrag = null;
 
-function shuffle(array) {
-  const result = [...array];
+// =================================
+// SHUFFLE
+// =================================
 
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
+function shuffle(array){
+
+  const a = [...array];
+
+  for(let i=a.length-1;i>0;i--){
+
+    const j = Math.floor(Math.random()*(i+1));
+
+    [a[i],a[j]] = [a[j],a[i]];
+
   }
 
-  return result;
+  return a;
 }
 
-// ==================================
-// 4. BẮT ĐẦU GAME
-// ==================================
+// =================================
+// CREATE QUESTIONS
+// Mỗi từ xuất hiện một lần
+// =================================
 
-function startGame() {
+function createQuestions(){
+
   questions = shuffle(words);
-  currentIndex = 0;
-  score = 0;
-  showQuestion();
+
 }
 
-// ==================================
-// 5. HIỂN THỊ CÂU HỎI
-// ==================================
+// =================================
+// SHOW QUESTION
+// =================================
 
-function showQuestion() {
+function showQuestion(){
+
+  if(current >= questions.length){
+    finishGame();
+    return;
+  }
+
+  currentWord = questions[current];
+
   answered = false;
-  current = questions[currentIndex];
 
-  document.getElementById("progress").textContent =
-    `Question ${currentIndex + 1} / ${questions.length}`;
+  document.getElementById("questionNumber").textContent =
+    `Question ${current+1} / ${questions.length}`;
 
-  document.getElementById("feedback").textContent =
-    "Listen and choose!";
+  document.getElementById("bar").style.width =
+    `${current/questions.length*100}%`;
 
-  document.getElementById("next").classList.remove("show");
+  document.getElementById("feedback").textContent = "";
 
-  const choices = shuffle(words);
+  document.getElementById("nextBtn").disabled = true;
 
-  const box = document.getElementById("choices");
-  box.innerHTML = "";
+  document.getElementById("questionText").textContent =
+    "Listen and choose the correct picture!";
 
-  choices.forEach(item => {
+  const options = shuffle([
+    currentWord,
+    ...shuffle(
+      words.filter(w=>w.word!==currentWord.word)
+    ).slice(0,3)
+  ]);
+
+  const answerArea = document.getElementById("answers");
+
+  answerArea.innerHTML = "";
+
+  options.forEach(item=>{
+
     const button = document.createElement("button");
-    button.className = "choice";
 
-    const img = document.createElement("img");
-    img.src = item.image;
-    img.alt = item.word;
+    button.className = "answer";
 
-    img.onerror = function() {
-      this.style.display = "none";
+    button.innerHTML = `
+      <img src="${item.image}" alt=""
+        onerror="this.style.display='none';
+        this.nextElementSibling.style.display='flex'">
+
+      <div class="fallback">${item.emoji || "❓"}</div>
+
+      <div class="word">${item.word}</div>
+    `;
+
+    button.onclick = ()=>checkAnswer(button,item);
+
+    answerArea.appendChild(button);
+
+  });
+
+  document.getElementById("score").textContent =
+    `Correct: ${correctCount}`;
+
+  setTimeout(playAudio,450);
+
+}
+
+// =================================
+// PLAY AUDIO
+// =================================
+
+function playAudio(){
+
+  if(!currentWord)return;
+
+  audioPlayer.pause();
+  audioPlayer.currentTime = 0;
+
+  audioPlayer.src = currentWord.audio;
+
+  audioPlayer.play().catch(()=>{
+
+    document.getElementById("feedback").textContent =
+      "Audio could not play. Please check the MP3 file.";
+
+  });
+
+}
+
+// =================================
+// CHECK ANSWER
+// =================================
+
+function checkAnswer(button,item){
+
+  if(answered || button.disabled)return;
+
+  if(item.word === currentWord.word){
+
+    answered = true;
+
+    correctCount++;
+    stars++;
+
+    localStorage.setItem("dreamRoomStars",stars);
+
+    button.classList.add("correct");
+
+    button.querySelector(".word").style.display = "block";
+
+    document.querySelectorAll(".answer").forEach(b=>{
+      b.disabled = true;
+    });
+
+    document.getElementById("feedback").textContent =
+      "👍 CORRECT! WELL DONE! ⭐";
+
+    document.getElementById("nextBtn").disabled = false;
+
+    document.getElementById("score").textContent =
+      `Correct: ${correctCount}`;
+
+    audioPlayer.pause();
+
+    updateRoom();
+
+  }else{
+
+    button.classList.add("wrong");
+    button.disabled = true;
+
+    document.getElementById("feedback").textContent =
+      "❌ TRY AGAIN! YOU CAN DO IT!";
+
+  }
+
+}
+
+// =================================
+// NEXT QUESTION
+// =================================
+
+function nextQuestion(){
+
+  if(!answered)return;
+
+  current++;
+
+  showQuestion();
+
+}
+
+// =================================
+// FINISH GAME
+// =================================
+
+function finishGame(){
+
+  audioPlayer.pause();
+
+  document.getElementById("quizPanel").style.display = "none";
+
+  document.getElementById("finishPanel").style.display = "block";
+
+  document.getElementById("bar").style.width = "100%";
+
+  document.getElementById("finalScore").textContent =
+    `You got ${correctCount} correct answers this round and collected ${stars} stars in total!`;
+
+}
+
+// =================================
+// RESTART GAME
+// Giữ sao và đồ trang trí
+// =================================
+
+function restartGame(){
+
+  current = 0;
+  correctCount = 0;
+
+  createQuestions();
+
+  document.getElementById("finishPanel").style.display = "none";
+
+  document.getElementById("quizPanel").style.display = "block";
+
+  showQuestion();
+
+}
+
+// =================================
+// SAVE DECORATIONS
+// =================================
+
+function savePlacedItems(){
+
+  localStorage.setItem(
+    "dreamRoomFreePlaced",
+    JSON.stringify(placed)
+  );
+
+}
+
+// =================================
+// GET ROOM POSITION
+// Chuyển tọa độ pixel thành phần trăm
+// =================================
+
+function getRoomPosition(clientX,clientY){
+
+  const room = document.getElementById("room");
+  const rect = room.getBoundingClientRect();
+
+  const x = Math.max(
+    3,
+    Math.min(97,((clientX-rect.left)/rect.width)*100)
+  );
+
+  const y = Math.max(
+    5,
+    Math.min(95,((clientY-rect.top)/rect.height)*100)
+  );
+
+  return {x,y};
+
+}
+
+// =================================
+// CREATE ROOM SCENE
+// =================================
+
+function renderRoomScene(){
+
+  const room = document.getElementById("room");
+
+  const data = rooms[currentRoom];
+
+  room.className = "room " + data.theme;
+
+  document.getElementById("roomTitle").textContent =
+    `${data.emoji} ${data.name}`;
+
+  room.querySelectorAll(".placed-item").forEach(item=>{
+    item.remove();
+  });
+
+  renderPlacedItems();
+
+}
+
+// =================================
+// ROOM TABS
+// =================================
+
+function renderRoomTabs(){
+
+  const area = document.getElementById("roomTabs");
+
+  area.innerHTML = "";
+
+  rooms.forEach((room,index)=>{
+
+    const button = document.createElement("button");
+
+    button.className = "room-tab";
+
+    button.textContent =
+      stars >= room.unlock
+      ? `${room.emoji} ${room.name}`
+      : `🔒 ${room.name} (${room.unlock} ⭐)`;
+
+    button.disabled = stars < room.unlock;
+
+    if(index === currentRoom){
+      button.classList.add("active");
+    }
+
+    button.onclick = ()=>switchRoom(index);
+
+    area.appendChild(button);
+
+  });
+
+}
+
+// =================================
+// SWITCH ROOM
+// =================================
+
+function switchRoom(index){
+
+  if(stars < rooms[index].unlock)return;
+
+  currentRoom = index;
+  selectedDecoration = null;
+
+  document.getElementById("roomHint").textContent =
+    `Welcome to Tom's ${rooms[index].name}! Choose a decoration and tap anywhere in the room.`;
+
+  renderRoomScene();
+  updateRoom();
+
+}
+
+// =================================
+// RENDER DECORATIONS
+// =================================
+
+function renderDecorations(){
+
+  const area = document.getElementById("decorations");
+
+  area.innerHTML = "";
+
+  const furniture = rooms[currentRoom].furniture;
+
+  furniture.forEach((item,index)=>{
+
+    const button = document.createElement("button");
+
+    button.className = "decor";
+
+    button.disabled = stars < item.unlock;
+
+    if(stars >= item.unlock){
+
+      button.innerHTML = `
+        <img class="decor-thumb" src="${item.image}"
+          onerror="this.style.display='none';
+          this.nextElementSibling.style.display='inline'">
+
+        <span class="decor-fallback">${item.emoji}</span>
+
+        <span>${item.name}</span>
+      `;
+
+    }else{
+
+      button.textContent =
+        `🔒 ${item.name} (${item.unlock} ⭐)`;
+
+    }
+
+    button.onclick = ()=>{
+
+      if(stars < item.unlock)return;
+
+      selectedDecoration = index;
+
+      document.querySelectorAll(".decor")
+        .forEach(b=>b.classList.remove("active"));
+
+      button.classList.add("active");
+
+      document.getElementById("roomHint").textContent =
+        `You chose ${item.name}! Tap anywhere in the room to place it.`;
+
     };
 
-    const name = document.createElement("span");
-    name.className = "name";
-    name.textContent = item.word;
+    area.appendChild(button);
 
-    button.appendChild(img);
-    button.appendChild(name);
-
-    button.onclick = () => chooseAnswer(item, button);
-
-    box.appendChild(button);
-setTimeout(() => {
-  speak();
-}, 500);
   });
 
-  audioPlayer.pause();
-  audioPlayer.currentTime = 0;
 }
 
-// ==================================
-// 6. PHÁT ÂM THANH MP3
-// ==================================
+// =================================
+// CREATE A DECORATION IN THE ROOM
+// =================================
 
-function speak() {
-  if (!current || !current.audio) return;
+function createPlacedItem(index,x,y){
 
-  audioPlayer.pause();
-  audioPlayer.currentTime = 0;
-  audioPlayer.src = current.audio;
-  audioPlayer.load();
+  const item = rooms[currentRoom].furniture[index];
 
-  audioPlayer.play().catch(error => {
-    console.error("Lỗi phát âm:", error);
+  const element = document.createElement("div");
 
-    document.getElementById("feedback").textContent =
-      "Không phát được âm thanh. Hãy kiểm tra file MP3!";
-  });
+  element.className = "placed-item";
+
+  element.dataset.index = index;
+
+  element.style.left = x + "%";
+  element.style.top = y + "%";
+
+  const img = document.createElement("img");
+
+  img.src = item.image;
+  img.alt = item.name;
+  img.draggable = false;
+
+  const fallback = document.createElement("span");
+
+  fallback.className = "item-fallback";
+  fallback.textContent = item.emoji;
+
+  fallback.style.display = "none";
+
+  img.onerror = ()=>{
+    img.style.display = "none";
+    fallback.style.display = "block";
+  };
+
+  element.appendChild(img);
+  element.appendChild(fallback);
+
+  element.title = item.name;
+
+  document.getElementById("room").appendChild(element);
+
+  return element;
+
 }
 
-// ==================================
-// 7. KIỂM TRA ĐÁP ÁN
-// ==================================
+// =================================
+// PLACE DECORATION
+// Chạm vào vị trí bất kỳ trong phòng
+// =================================
 
-function chooseAnswer(item, button) {
-  if (answered) return;
+function placeDecorationAt(clientX,clientY,event){
 
-  answered = true;
+  if(selectedDecoration === null)return;
 
-  const allButtons =
-    document.querySelectorAll(".choice");
+  const furniture = rooms[currentRoom].furniture;
+  const item = furniture[selectedDecoration];
 
-  allButtons.forEach(b => {
-    b.disabled = true;
+  if(!item || stars < item.unlock)return;
 
-    const name = b.querySelector(".name").textContent;
+  const position = getRoomPosition(clientX,clientY);
 
-    if (name === current.word) {
-      b.classList.add("correct");
-    }
-  });
-
-  if (item.word === current.word) {
-    score++;
-
-    document.getElementById("feedback").textContent =
-      "🎉 GREAT JOB! CORRECT!";
-  } else {
-    button.classList.add("wrong");
-
-    document.getElementById("feedback").textContent =
-      "😊 TRY AGAIN NEXT TIME!";
+  if(!placed[currentRoom]){
+    placed[currentRoom] = [];
   }
 
-  document.getElementById("next").classList.add("show");
-}
+  const record = {
+    index:selectedDecoration,
+    x:position.x,
+    y:position.y
+  };
 
-// ==================================
-// 8. CÂU TIẾP THEO
-// ==================================
+  placed[currentRoom].push(record);
 
-function nextQuestion() {
-  audioPlayer.pause();
+  const element = createPlacedItem(
+    selectedDecoration,
+    position.x,
+    position.y
+  );
 
-  currentIndex++;
+  selectedDecoration = null;
 
-  if (currentIndex < questions.length) {
-    showQuestion();
-  } else {
-    finishGame();
+  document.querySelectorAll(".decor")
+    .forEach(b=>b.classList.remove("active"));
+
+  document.getElementById("roomHint").textContent =
+    "Great! Drag your decoration anywhere you like!";
+
+  renderDecorations();
+  savePlacedItems();
+
+  if(event){
+    startDragging(event,element);
   }
+
 }
 
-// ==================================
-// 9. KẾT THÚC GAME
-// ==================================
+// =================================
+// START DRAGGING
+// =================================
 
-function finishGame() {
-  document.getElementById("choices").innerHTML = "";
+function startDragging(event,element){
 
-  document.getElementById("progress").textContent =
-    "GAME COMPLETED!";
+  if(event.button !== undefined && event.button !== 0)return;
 
-  document.getElementById("listen").style.display = "none";
+  event.preventDefault();
 
-  document.getElementById("feedback").textContent =
-    `🏆 YOU GOT ${score} / ${questions.length} CORRECT!`;
+  document.querySelectorAll(".placed-item")
+    .forEach(item=>item.classList.remove("selected"));
 
-  document.getElementById("next").classList.remove("show");
+  element.classList.add("selected");
+  element.classList.add("dragging");
+
+  activeDrag = {
+    element:element,
+    pointerId:event.pointerId
+  };
+
 }
 
-// ==================================
-// 10. GẮN SỰ KIỆN NÚT BẤM
-// ==================================
+// =================================
+// ROOM POINTER DOWN
+// =================================
 
-document.getElementById("listen").onclick = speak;
+function handleRoomPointerDown(event){
 
-document.getElementById("next").onclick = nextQuestion;
+  const element = event.target.closest(".placed-item");
 
-document.getElementById("restart").onclick = () => {
-  document.getElementById("listen").style.display = "inline-block";
-  startGame();
-};
+  // Kéo đồ đã đặt
+  if(element){
 
-// ==================================
-// 11. CHẠY GAME
-// ==================================
+    startDragging(event,element);
+    return;
 
-startGame();
+  }
+
+  // Chạm vào phòng để đặt món đang chọn
+  if(selectedDecoration !== null){
+
+    placeDecorationAt(
+      event.clientX,
+      event.clientY,
+      event
+    );
+
+    return;
+
+  }
+
+  document.getElementById("roomHint").textContent =
+    "Choose a decoration first, then tap anywhere in the room!";
+
+}
+
+// =================================
+// DRAG MOVE
+// =================================
+
+function handlePointerMove(event){
+
+  if(!activeDrag)return;
+
+  if(event.pointerId !== activeDrag.pointerId)return;
+
+  event.preventDefault();
+
+  const element = activeDrag.element;
+
+  const position = getRoomPosition(
+    event.clientX,
+    event.clientY
+  );
+
+  element.style.left = position.x + "%";
+  element.style.top = position.y + "%";
+
+}
+
+// =================================
+// DRAG END
+// =================================
+
+function handlePointerUp(event){
+
+  if(!activeDrag)return;
+
+  if(event.pointerId !== activeDrag.pointerId)return;
+
+  const element = activeDrag.element;
+
+  element.classList.remove("dragging");
+
+  const index = Number(element.dataset.index);
+
+  const position = getRoomPosition(
+    event.clientX,
+    event.clientY
+  );
+
+  element.style.left = position.x + "%";
+  element.style.top = position.y + "%";
+
+  const roomItems = placed[currentRoom] || [];
+
+  // Tìm đúng món đồ đang được kéo
+  const itemRecord = roomItems.find(record=>
+    record.index === index &&
+    Math.abs(record.x-parseFloat(element.style.left)) < 0.01 &&
+    Math.abs(record.y-parseFloat(element.style.top)) < 0.01
+  );
+
+  // Lưu vị trí theo thứ tự phần tử hiển thị
+  const elements = [
+    ...document.querySelectorAll("#room .placed-item")
+  ];
+
+  const elementPosition = elements.indexOf(element);
+
+  if(roomItems[elementPosition]){
+
+    roomItems[elementPosition].x = position.x;
+    roomItems[elementPosition].y = position.y;
+
+  }else if(itemRecord){
+
+    itemRecord.x = position.x;
+    itemRecord.y = position.y;
+
+  }
+
+  savePlacedItems();
+
+  activeDrag = null;
+
+}
+
+// =================================
+// DISPLAY ALL PLACED ITEMS
+// =================================
+
+function renderPlacedItems(){
+
+  const room = document.getElementById("room");
+
+  room.querySelectorAll(".placed-item").forEach(element=>{
+    element.remove();
+  });
+
+  const roomItems = placed[currentRoom] || [];
+
+  roomItems.forEach(record=>{
+
+    if(!record || !Number.isInteger(record.index))return;
+
+    const item = rooms[currentRoom].furniture[record.index];
+
+    if(!item)return;
+
+    const x = Number.isFinite(record.x) ? record.x : 50;
+    const y = Number.isFinite(record.y) ? record.y : 50;
+
+    createPlacedItem(record.index,x,y);
+
+  });
+
+}
+
+// =================================
+// UPDATE ROOM
+// =================================
+
+function updateRoom(){
+
+  document.getElementById("starCount").textContent = stars;
+
+  renderRoomTabs();
+  renderDecorations();
+  renderPlacedItems();
+
+}
+
+// =================================
+// RESET ROOMS
+// Xóa đồ trang trí, giữ nguyên sao
+// =================================
+
+function resetRoom(){
+
+  if(!confirm(
+    "Clear all furniture from every room? Your stars will be kept!"
+  ))return;
+
+  placed = {};
+  selectedDecoration = null;
+  currentRoom = 0;
+
+  localStorage.removeItem("dreamRoomFreePlaced");
+
+  document.getElementById("roomHint").textContent =
+    "All rooms are empty! Your stars are safe! ⭐";
+
+  renderRoomScene();
+  updateRoom();
+
+}
+
+// =================================
+// RESET EVERYTHING
+// Xóa sao và đồ trang trí
+// =================================
+
+function resetEverything(){
+
+  if(!confirm(
+    "Reset EVERYTHING? All stars, unlocked rooms and decorations will be lost!"
+  ))return;
+
+  stars = 0;
+  placed = {};
+  selectedDecoration = null;
+  currentRoom = 0;
+
+  localStorage.removeItem("dreamRoomStars");
+  localStorage.removeItem("dreamRoomFreePlaced");
+
+  document.getElementById("roomHint").textContent =
+    "Welcome back! Start decorating your rooms again!";
+
+  renderRoomScene();
+  updateRoom();
+
+}
+
+// =================================
+// DRAG EVENT LISTENERS
+// =================================
+
+document.getElementById("room")
+  .addEventListener("pointerdown",handleRoomPointerDown);
+
+document.addEventListener("pointermove",handlePointerMove);
+
+document.addEventListener("pointerup",handlePointerUp);
+
+document.addEventListener("pointercancel",handlePointerUp);
+
+// =================================
+// START GAME
+// =================================
+
+createQuestions();
+
+renderRoomScene();
+
+updateRoom();
+
+showQuestion();
 
 </script>
 
