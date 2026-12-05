@@ -187,6 +187,7 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
   width:90px;
   height:90px;
   transform:translate(-50%,-50%) scale(var(--item-scale,1));
+  transform-origin:center center;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -493,7 +494,7 @@ Listen, choose, collect stars and decorate Tom's rooms!
 
   <p class="hint" id="roomHint">
     Choose a decoration, then tap anywhere in the room to place it.
-    Drag with one finger to move. Pinch with two fingers on the same object to resize!
+    Drag placed objects to move them!
   </p>
 
   <div class="decorations" id="decorations"></div>
@@ -738,7 +739,7 @@ let placed = loadPlacedItems();
 
 let audioPlayer = new Audio();
 
-// Trạng thái kéo và phóng to/thu nhỏ bằng hai ngón tay
+// Trạng thái kéo đồ
 let activeDrag = null;
 let activePinch = null;
 const roomPointers = new Map();
@@ -1144,7 +1145,7 @@ function renderDecorations(){
 // CREATE A DECORATION IN THE ROOM
 // =================================
 
-function createPlacedItem(index,x,y,scale=1,recordIndex=-1){
+function createPlacedItem(index,x,y,scale=1,recordId=-1){
 
   const item = rooms[currentRoom].furniture[index];
 
@@ -1153,13 +1154,12 @@ function createPlacedItem(index,x,y,scale=1,recordIndex=-1){
   element.className = "placed-item";
 
   element.dataset.index = index;
-  element.dataset.recordIndex = recordIndex;
+  element.dataset.recordId = recordId;
+  element.dataset.scale = scale;
+  element.style.setProperty("--item-scale",scale);
 
   element.style.left = x + "%";
   element.style.top = y + "%";
-  element.style.setProperty("--item-scale", String(
-    Math.max(0.4, Math.min(3, Number(scale) || 1))
-  ));
 
   const img = document.createElement("img");
 
@@ -1218,14 +1218,14 @@ function placeDecorationAt(clientX,clientY,event){
   };
 
   placed[currentRoom].push(record);
-  const recordIndex = placed[currentRoom].length - 1;
+  const recordId = placed[currentRoom].length - 1;
 
   const element = createPlacedItem(
     selectedDecoration,
     position.x,
     position.y,
     1,
-    recordIndex
+    recordId
   );
 
   selectedDecoration = null;
@@ -1246,34 +1246,35 @@ function placeDecorationAt(clientX,clientY,event){
 }
 
 // =================================
-// KÉO VÀ PHÓNG TO / THU NHỎ
-// 1 ngón: di chuyển. 2 ngón cùng trên đồ vật: thay đổi kích thước.
+// START DRAGGING
 // =================================
 
-function getDistance(a,b){
+function getPointerDistance(a,b){
   return Math.hypot(a.x-b.x,a.y-b.y);
 }
 
-function getElementScale(element){
-  return Number(element.dataset.scale || 1);
-}
-
 function saveElementRecord(element){
-  const recordIndex = Number(element.dataset.recordIndex);
-  const record = (placed[currentRoom] || [])[recordIndex];
-  if(!record) return;
+  const roomItems = placed[currentRoom] || [];
+  const recordId = Number(element.dataset.recordId);
+  const record = roomItems[recordId];
+  if(!record)return;
 
+  const rect = element.getBoundingClientRect();
   const position = getRoomPosition(
-    element._lastClientX ?? 0,
-    element._lastClientY ?? 0
+    rect.left + rect.width/2,
+    rect.top + rect.height/2
   );
-  record.x = parseFloat(element.style.left) || position.x;
-  record.y = parseFloat(element.style.top) || position.y;
-  record.scale = getElementScale(element);
+
+  record.x = position.x;
+  record.y = position.y;
+  record.scale = Number(element.dataset.scale) || 1;
   savePlacedItems();
 }
 
 function startDragging(event,element){
+
+  if(event.button !== undefined && event.button !== 0)return;
+
   event.preventDefault();
 
   document.querySelectorAll(".placed-item")
@@ -1283,46 +1284,55 @@ function startDragging(event,element){
   element.classList.add("dragging");
 
   activeDrag = {
-    element,
+    element:element,
     pointerId:event.pointerId
   };
+
 }
 
+// =================================
+// ROOM POINTER DOWN + TWO-FINGER PINCH
+// =================================
+
 function handleRoomPointerDown(event){
+
   const element = event.target.closest(".placed-item");
+  roomPointers.set(event.pointerId,{
+    x:event.clientX,
+    y:event.clientY,
+    element:element
+  });
 
-  if(element){
+  // Nếu ngón thứ hai chạm đúng món đồ đang kéo, chuyển sang pinch
+  if(element && activeDrag && activeDrag.element === element &&
+     activeDrag.pointerId !== event.pointerId){
+
     event.preventDefault();
+    element.classList.remove("dragging");
+    const firstPointer = roomPointers.get(activeDrag.pointerId);
+    const secondPointer = roomPointers.get(event.pointerId);
 
-    roomPointers.set(event.pointerId,{
-      x:event.clientX,
-      y:event.clientY,
-      element
-    });
-
-    // Hai ngón phải cùng chạm đúng một đồ vật.
-    const sameItemPointers = [...roomPointers.entries()]
-      .filter(([,p])=>p.element === element);
-
-    if(sameItemPointers.length >= 2){
-      const [first,second] = sameItemPointers.slice(-2);
-      activeDrag = null;
-      element.classList.remove("dragging");
+    if(firstPointer && secondPointer){
       activePinch = {
-        element,
-        pointerIds:[first[0],second[0]],
-        startDistance:getDistance(first[1],second[1]),
-        startScale:getElementScale(element)
+        element:element,
+        pointerA:activeDrag.pointerId,
+        pointerB:event.pointerId,
+        startDistance:getPointerDistance(firstPointer,secondPointer),
+        startScale:Number(element.dataset.scale) || 1
       };
+      activeDrag = null;
       element.classList.add("selected");
       return;
     }
+  }
 
-    if(!activePinch) startDragging(event,element);
+  // Kéo đồ đã đặt bằng một ngón tay
+  if(element){
+    startDragging(event,element);
     return;
   }
 
-  // Chạm nền phòng để đặt món đang chọn.
+  // Chạm vào phòng để đặt món đang chọn
   if(selectedDecoration !== null){
     placeDecorationAt(event.clientX,event.clientY,event);
     return;
@@ -1330,59 +1340,75 @@ function handleRoomPointerDown(event){
 
   document.getElementById("roomHint").textContent =
     "Choose a decoration first, then tap anywhere in the room!";
+
 }
 
+// =================================
+// DRAG / PINCH MOVE
+// =================================
+
 function handlePointerMove(event){
+
   if(roomPointers.has(event.pointerId)){
-    roomPointers.set(event.pointerId,{
-      ...roomPointers.get(event.pointerId),
-      x:event.clientX,
-      y:event.clientY
-    });
+    const pointer = roomPointers.get(event.pointerId);
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
   }
 
-  if(activePinch){
-    const [id1,id2] = activePinch.pointerIds;
-    const p1 = roomPointers.get(id1);
-    const p2 = roomPointers.get(id2);
-    if(!p1 || !p2) return;
+  if(activePinch &&
+     (event.pointerId === activePinch.pointerA ||
+      event.pointerId === activePinch.pointerB)){
+
+    const a = roomPointers.get(activePinch.pointerA);
+    const b = roomPointers.get(activePinch.pointerB);
+    if(!a || !b)return;
 
     event.preventDefault();
-    const currentDistance = getDistance(p1,p2);
-    const ratio = currentDistance / Math.max(1,activePinch.startDistance);
-    const newScale = Math.max(0.4,Math.min(3,activePinch.startScale*ratio));
-
-    activePinch.element.dataset.scale = newScale;
-    activePinch.element.style.setProperty("--item-scale",String(newScale));
+    const distance = getPointerDistance(a,b);
+    if(activePinch.startDistance > 0){
+      const nextScale = Math.max(0.35,Math.min(3.5,
+        activePinch.startScale * distance / activePinch.startDistance
+      ));
+      activePinch.element.dataset.scale = nextScale;
+      activePinch.element.style.setProperty("--item-scale",nextScale);
+      saveElementRecord(activePinch.element);
+    }
     return;
   }
 
-  if(!activeDrag || event.pointerId !== activeDrag.pointerId)return;
+  if(!activeDrag)return;
+  if(event.pointerId !== activeDrag.pointerId)return;
 
   event.preventDefault();
   const element = activeDrag.element;
   const position = getRoomPosition(event.clientX,event.clientY);
-
   element.style.left = position.x + "%";
   element.style.top = position.y + "%";
-  element._lastClientX = event.clientX;
-  element._lastClientY = event.clientY;
+
 }
 
+// =================================
+// DRAG / PINCH END
+// =================================
+
 function handlePointerUp(event){
+
   roomPointers.delete(event.pointerId);
 
-  if(activePinch){
+  if(activePinch &&
+     (event.pointerId === activePinch.pointerA ||
+      event.pointerId === activePinch.pointerB)){
+
     const element = activePinch.element;
-    if(activePinch.pointerIds.includes(event.pointerId)){
-      const recordIndex = Number(element.dataset.recordIndex);
-      const record = (placed[currentRoom] || [])[recordIndex];
-      if(record){
-        record.scale = getElementScale(element);
-        savePlacedItems();
-      }
-      activePinch = null;
-      element.classList.remove("dragging");
+    const remainingId = event.pointerId === activePinch.pointerA
+      ? activePinch.pointerB : activePinch.pointerA;
+    activePinch = null;
+    saveElementRecord(element);
+
+    // Nếu còn một ngón trên đồ vật thì tiếp tục kéo bằng ngón đó
+    if(roomPointers.has(remainingId)){
+      element.classList.add("dragging");
+      activeDrag = {element:element,pointerId:remainingId};
     }
     return;
   }
@@ -1396,17 +1422,129 @@ function handlePointerUp(event){
   element.style.left = position.x + "%";
   element.style.top = position.y + "%";
 
-  const recordIndex = Number(element.dataset.recordIndex);
-  const record = (placed[currentRoom] || [])[recordIndex];
-  if(record){
-    record.x = position.x;
-    record.y = position.y;
-    record.scale = getElementScale(element);
-    savePlacedItems();
+  const roomItems = placed[currentRoom] || [];
+  const recordId = Number(element.dataset.recordId);
+  if(roomItems[recordId]){
+    roomItems[recordId].x = position.x;
+    roomItems[recordId].y = position.y;
+    roomItems[recordId].scale = Number(element.dataset.scale) || 1;
   }
 
+  savePlacedItems();
   activeDrag = null;
+
 }
+
+// =================================
+// DISPLAY ALL PLACED ITEMS
+// =================================
+
+function renderPlacedItems(){
+
+  const room = document.getElementById("room");
+
+  room.querySelectorAll(".placed-item").forEach(element=>{
+    element.remove();
+  });
+
+  const roomItems = placed[currentRoom] || [];
+
+  roomItems.forEach(record=>{
+
+    if(!record || !Number.isInteger(record.index))return;
+
+    const item = rooms[currentRoom].furniture[record.index];
+
+    if(!item)return;
+
+    const x = Number.isFinite(record.x) ? record.x : 50;
+    const y = Number.isFinite(record.y) ? record.y : 50;
+    const scale = Number.isFinite(record.scale) ? record.scale : 1;
+
+    createPlacedItem(record.index,x,y,scale,roomItems.indexOf(record));
+
+  });
+
+}
+
+// =================================
+// UPDATE ROOM
+// =================================
+
+function updateRoom(){
+
+  document.getElementById("starCount").textContent = stars;
+
+  renderRoomTabs();
+  renderDecorations();
+  renderPlacedItems();
+
+}
+
+// =================================
+// RESET ROOMS
+// Xóa đồ trang trí, giữ nguyên sao
+// =================================
+
+function resetRoom(){
+
+  if(!confirm(
+    "Clear all furniture from every room? Your stars will be kept!"
+  ))return;
+
+  placed = {};
+  selectedDecoration = null;
+  currentRoom = 0;
+
+  localStorage.removeItem("dreamRoomFreePlaced");
+
+  document.getElementById("roomHint").textContent =
+    "All rooms are empty! Your stars are safe! ⭐";
+
+  renderRoomScene();
+  updateRoom();
+
+}
+
+// =================================
+// RESET EVERYTHING
+// Xóa sao và đồ trang trí
+// =================================
+
+function resetEverything(){
+
+  if(!confirm(
+    "Reset EVERYTHING? All stars, unlocked rooms and decorations will be lost!"
+  ))return;
+
+  stars = 0;
+  placed = {};
+  selectedDecoration = null;
+  currentRoom = 0;
+
+  localStorage.removeItem("dreamRoomStars");
+  localStorage.removeItem("dreamRoomFreePlaced");
+
+  document.getElementById("roomHint").textContent =
+    "Welcome back! Start decorating your rooms again!";
+
+  renderRoomScene();
+  updateRoom();
+
+}
+
+// =================================
+// DRAG EVENT LISTENERS
+// =================================
+
+document.getElementById("room")
+  .addEventListener("pointerdown",handleRoomPointerDown);
+
+document.addEventListener("pointermove",handlePointerMove);
+
+document.addEventListener("pointerup",handlePointerUp);
+
+document.addEventListener("pointercancel",handlePointerUp);
 
 // =================================
 // START GAME
