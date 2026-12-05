@@ -1304,52 +1304,70 @@ function distanceBetween(a,b){
 }
 
 function handleRoomPointerDown(event){
-  const element = event.target.closest(".placed-item");
+  const room = document.getElementById("room");
+  const hitElement = event.target.closest(".placed-item");
+  const isTouch = event.pointerType === "touch";
+  let objectId = hitElement ? hitElement.dataset.objectId : null;
 
-  if(element){
+  // If a finger is already dragging an item, allow the second finger to
+  // join that same item even when it lands just outside a small furniture
+  // hit-box. This is especially important for furniture on phone screens.
+  if(isTouch && !objectId){
+    const activeTouchPointers = [...activePointers.values()]
+      .filter(p=>p.pointerType === "touch");
+    if(activeTouchPointers.length === 1){
+      objectId = activeTouchPointers[0].objectId;
+    }
+  }
+
+  if(objectId){
     event.preventDefault();
-    const id = element.dataset.objectId;
-    selectObject(id);
+    selectObject(objectId);
 
     activePointers.set(event.pointerId,{
-      x:event.clientX,y:event.clientY,
+      x:event.clientX,
+      y:event.clientY,
       pointerType:event.pointerType,
-      objectId:id
+      objectId
     });
 
     const pointersForObject = [...activePointers.values()]
-      .filter(p=>p.objectId === id && p.pointerType === "touch");
+      .filter(p=>p.objectId === objectId && p.pointerType === "touch");
 
     if(pointersForObject.length >= 2){
-      const record = selectedRecord();
-      const p1 = pointersForObject[0];
-      const p2 = pointersForObject[1];
+      const record = roomObjects().find(obj=>obj.id === objectId);
       pinchState = {
-        objectId:id,
-        startDistance:Math.max(1,distanceBetween(p1,p2)),
+        objectId,
+        startDistance:Math.max(1,distanceBetween(pointersForObject[0],pointersForObject[1])),
         startScale:record ? (record.scale || 1) : 1
       };
       dragState = null;
     }else{
       dragState = {
-        objectId:id,
+        objectId,
         pointerId:event.pointerId
       };
       pinchState = null;
     }
 
-    try{element.setPointerCapture(event.pointerId);}catch(error){}
+    // Capture on the room rather than the small furniture element so both
+    // fingers continue to be tracked while moving across the room.
+    try{room.setPointerCapture(event.pointerId);}catch(error){}
     return;
   }
 
+  // A second finger touching empty room space can join the current item
+  // above; otherwise this is the normal placement/background behaviour.
   if(selectedInventory){
     placeSelectedObject(event.clientX,event.clientY);
     return;
   }
 
-  selectedObjectId = null;
-  document.querySelectorAll(".placed-item").forEach(el=>el.classList.remove("selected"));
-  updateSelectionTools();
+  if(!isTouch || activePointers.size === 0){
+    selectedObjectId = null;
+    document.querySelectorAll(".placed-item").forEach(el=>el.classList.remove("selected"));
+    updateSelectionTools();
+  }
 }
 
 function handlePointerMove(event){
@@ -1421,6 +1439,11 @@ function handlePointerUp(event){
       dragState = null;
     }
   }else if(dragState && dragState.pointerId === event.pointerId){
+    dragState = null;
+  }
+
+  if(activePointers.size === 0){
+    pinchState = null;
     dragState = null;
   }
 
