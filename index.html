@@ -75,7 +75,7 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
   border-radius:18px;
   background:linear-gradient(#ffe9c9 0 72%,#c9956a 72%);
   isolation:isolate;
-  touch-action:none;
+  touch-action:none; /* Allow two-finger pinch without browser page zoom/scroll */
 }
 
 .room:before{
@@ -186,8 +186,7 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
   position:absolute;
   width:90px;
   height:90px;
-  transform:translate(-50%,-50%) scale(var(--item-scale,1));
-  transform-origin:center center;
+  transform:translate(-50%,-50%);
   display:flex;
   align-items:center;
   justify-content:center;
@@ -300,6 +299,82 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
 .reset-all-btn{
   background:#8c6bd1;
   color:white;
+}
+
+/* CHARACTER / OBJECT CONTROLS */
+.shelf-title{
+  text-align:center;
+  color:#7654b8;
+  margin:16px 0 8px;
+  font-size:16px;
+}
+.selection-tools{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:12px auto;
+  padding:10px;
+  border-radius:14px;
+  background:#f6f1ff;
+}
+.selection-tools span{
+  width:100%;
+  text-align:center;
+  color:#65518e;
+  font-size:13px;
+}
+.selection-tools button{
+  border:0;
+  border-radius:10px;
+  padding:9px 14px;
+  background:#8065c5;
+  color:white;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.selection-tools button:last-child{background:#e58b83}
+.placed-item{
+  --item-scale:1;
+  width:90px;
+  height:90px;
+}
+.placed-item .object-visual{
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transform:scale(var(--item-scale));
+  transform-origin:center;
+  pointer-events:none;
+}
+.placed-item.character-item{width:112px;height:150px}
+.placed-item.character-item .object-visual{width:100%;height:100%}
+.placed-item .object-visual img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.placed-item.selected{
+  outline:2px dashed #ffb52e;
+  outline-offset:4px;
+  border-radius:12px;
+}
+.placed-item .item-fallback{font-size:55px}
+.placed-item.character-item .item-fallback{font-size:75px}
+.decor.selected-inventory{
+  border-color:#f5ae32;
+  background:#fff6d9;
+}
+@media(max-width:650px){
+  .placed-item{width:72px;height:72px}
+  .placed-item.character-item{width:88px;height:120px}
+  .placed-item .item-fallback{font-size:45px}
+  .placed-item.character-item .item-fallback{font-size:62px}
+  .selection-tools button{padding:9px 12px}
 }
 
 /* QUIZ */
@@ -464,7 +539,7 @@ button{font-family:inherit}
 
 <h1>🏡 MY DREAM ROOM 🏡</h1>
 <p class="subtitle">
-Listen, choose, collect stars and decorate Tom's rooms!
+Listen, choose, collect stars and decorate Ginger & Angela's rooms!
 </p>
 
 <!-- ROOMS -->
@@ -484,19 +559,24 @@ Listen, choose, collect stars and decorate Tom's rooms!
 
     <div class="room-title" id="roomTitle"></div>
 
-    <img class="tom" src="img/tom.png" alt="Tom"
-      onerror="this.style.display='none';
-      document.getElementById('tomFallback').style.display='block'">
-
-    <div class="tom-fallback" id="tomFallback">🐱</div>
-
   </div>
 
   <p class="hint" id="roomHint">
-    Choose a decoration, then tap anywhere in the room to place it.
-    Drag placed objects to move them!
+    Choose an item or character, then tap in the room. Drag to move and resize!
   </p>
 
+  <div class="selection-tools" id="selectionTools">
+    <span id="selectedLabel">Select an item in the room to edit it.</span>
+    <button type="button" onclick="changeSelectedScale(0.1)" aria-label="Enlarge">＋</button>
+    <button type="button" onclick="changeSelectedScale(-0.1)" aria-label="Shrink">−</button>
+    <button type="button" onclick="resetSelectedScale()">↺ Size</button>
+    <button type="button" onclick="stashSelected()">📦 Put away</button>
+  </div>
+
+  <h3 class="shelf-title">🧸 Characters</h3>
+  <div class="decorations" id="characters"></div>
+
+  <h3 class="shelf-title">🪑 Room decorations</h3>
   <div class="decorations" id="decorations"></div>
 
   <div class="reset-buttons">
@@ -704,474 +784,383 @@ let currentWord = null;
 let answered = false;
 let correctCount = 0;
 
-let stars = Number(
-  localStorage.getItem("dreamRoomStars") || 0
-);
-
+let stars = Number(localStorage.getItem("dreamRoomStars") || 0);
 let currentRoom = 0;
-let selectedDecoration = null;
+let selectedInventory = null;
+let selectedObjectId = null;
+let audioPlayer = new Audio();
+let activePointers = new Map();
+let dragState = null;
+let pinchState = null;
+let objectCounter = 1;
 
-// Dữ liệu vị trí đồ vật tự do
-// Dùng key riêng để không nhầm dữ liệu 5 ô cũ
+const characters = [
+  {id:"ginger",name:"Ginger",image:"img/ginger.png",emoji:"🐱"},
+  {id:"angela",name:"Angela",image:"img/angela.png",emoji:"🐱"}
+];
+
+function makeObjectId(){
+  return "room-object-" + Date.now() + "-" + (objectCounter++);
+}
+
+// Read existing furniture placements and upgrade them to the new format.
+// Existing furniture positions are retained; size defaults to 1.
 function loadPlacedItems(){
-
+  let saved = {};
   try{
-
-    const saved = JSON.parse(
-      localStorage.getItem("dreamRoomFreePlaced") || "{}"
-    );
-
-    if(saved && typeof saved === "object"){
-      return saved;
-    }
-
+    saved = JSON.parse(localStorage.getItem("dreamRoomFreePlaced") || "{}") || {};
   }catch(error){
-
-    console.warn("Could not load room decorations",error);
-
+    saved = {};
   }
 
-  return {};
+  const upgraded = {};
+  rooms.forEach((room, roomIndex)=>{
+    const entries = Array.isArray(saved[roomIndex]) ? saved[roomIndex] : [];
+    upgraded[roomIndex] = entries.map(record=>{
+      if(!record) return null;
 
+      const common = {
+        id: record.id || makeObjectId(),
+        x: Number.isFinite(Number(record.x)) ? Number(record.x) : 50,
+        y: Number.isFinite(Number(record.y)) ? Number(record.y) : 65,
+        scale: Number.isFinite(Number(record.scale)) ? Number(record.scale) : 1
+      };
+
+      // Keep Ginger and Angela when the page is reopened.
+      if(record.type === "character" &&
+         ["ginger","angela"].includes(record.characterId)){
+        return {...common,type:"character",characterId:record.characterId};
+      }
+
+      // Upgrade previous furniture-only save data.
+      const index = Number(record.index);
+      if(!Number.isInteger(index) || !room.furniture[index]) return null;
+      return {...common,type:"furniture",index};
+    }).filter(Boolean);
+  });
+  return upgraded;
 }
 
 let placed = loadPlacedItems();
 
-let audioPlayer = new Audio();
+function savePlacedItems(){
+  localStorage.setItem("dreamRoomFreePlaced",JSON.stringify(placed));
+}
 
-// Trạng thái kéo đồ
-let activeDrag = null;
-let activePinch = null;
-const roomPointers = new Map();
+function roomObjects(){
+  if(!Array.isArray(placed[currentRoom])) placed[currentRoom] = [];
+  return placed[currentRoom];
+}
 
 // =================================
-// SHUFFLE
+// SHUFFLE / QUIZ
 // =================================
 
 function shuffle(array){
-
   const a = [...array];
-
   for(let i=a.length-1;i>0;i--){
-
     const j = Math.floor(Math.random()*(i+1));
-
     [a[i],a[j]] = [a[j],a[i]];
-
   }
-
   return a;
 }
 
-// =================================
-// CREATE QUESTIONS
-// Mỗi từ xuất hiện một lần
-// =================================
-
 function createQuestions(){
-
   questions = shuffle(words);
-
 }
 
-// =================================
-// SHOW QUESTION
-// =================================
-
 function showQuestion(){
-
   if(current >= questions.length){
     finishGame();
     return;
   }
 
   currentWord = questions[current];
-
   answered = false;
 
   document.getElementById("questionNumber").textContent =
     `Question ${current+1} / ${questions.length}`;
-
   document.getElementById("bar").style.width =
     `${current/questions.length*100}%`;
-
   document.getElementById("feedback").textContent = "";
-
   document.getElementById("nextBtn").disabled = true;
-
   document.getElementById("questionText").textContent =
     "Listen and choose the correct picture!";
 
   const options = shuffle([
     currentWord,
-    ...shuffle(
-      words.filter(w=>w.word!==currentWord.word)
-    ).slice(0,3)
+    ...shuffle(words.filter(w=>w.word!==currentWord.word)).slice(0,3)
   ]);
 
   const answerArea = document.getElementById("answers");
-
   answerArea.innerHTML = "";
 
   options.forEach(item=>{
-
     const button = document.createElement("button");
-
     button.className = "answer";
-
     button.innerHTML = `
       <img src="${item.image}" alt=""
         onerror="this.style.display='none';
         this.nextElementSibling.style.display='flex'">
-
       <div class="fallback">${item.emoji || "❓"}</div>
-
       <div class="word">${item.word}</div>
     `;
-
     button.onclick = ()=>checkAnswer(button,item);
-
     answerArea.appendChild(button);
-
   });
 
   document.getElementById("score").textContent =
     `Correct: ${correctCount}`;
 
   setTimeout(playAudio,450);
-
 }
-
-// =================================
-// PLAY AUDIO
-// =================================
 
 function playAudio(){
-
   if(!currentWord)return;
-
   audioPlayer.pause();
   audioPlayer.currentTime = 0;
-
   audioPlayer.src = currentWord.audio;
-
   audioPlayer.play().catch(()=>{
-
     document.getElementById("feedback").textContent =
       "Audio could not play. Please check the MP3 file.";
-
   });
-
 }
 
-// =================================
-// CHECK ANSWER
-// =================================
-
 function checkAnswer(button,item){
-
   if(answered || button.disabled)return;
 
   if(item.word === currentWord.word){
-
     answered = true;
-
     correctCount++;
     stars++;
-
     localStorage.setItem("dreamRoomStars",stars);
 
     button.classList.add("correct");
-
     button.querySelector(".word").style.display = "block";
-
-    document.querySelectorAll(".answer").forEach(b=>{
-      b.disabled = true;
-    });
+    document.querySelectorAll(".answer").forEach(b=>b.disabled = true);
 
     document.getElementById("feedback").textContent =
       "👍 CORRECT! WELL DONE! ⭐";
-
     document.getElementById("nextBtn").disabled = false;
-
     document.getElementById("score").textContent =
       `Correct: ${correctCount}`;
 
     audioPlayer.pause();
-
     updateRoom();
-
   }else{
-
     button.classList.add("wrong");
     button.disabled = true;
-
     document.getElementById("feedback").textContent =
       "❌ TRY AGAIN! YOU CAN DO IT!";
-
   }
-
 }
-
-// =================================
-// NEXT QUESTION
-// =================================
 
 function nextQuestion(){
-
   if(!answered)return;
-
   current++;
-
   showQuestion();
-
 }
-
-// =================================
-// FINISH GAME
-// =================================
 
 function finishGame(){
-
   audioPlayer.pause();
-
   document.getElementById("quizPanel").style.display = "none";
-
   document.getElementById("finishPanel").style.display = "block";
-
   document.getElementById("bar").style.width = "100%";
-
   document.getElementById("finalScore").textContent =
     `You got ${correctCount} correct answers this round and collected ${stars} stars in total!`;
-
 }
-
-// =================================
-// RESTART GAME
-// Giữ sao và đồ trang trí
-// =================================
 
 function restartGame(){
-
   current = 0;
   correctCount = 0;
-
   createQuestions();
-
   document.getElementById("finishPanel").style.display = "none";
-
   document.getElementById("quizPanel").style.display = "block";
-
   showQuestion();
-
 }
 
 // =================================
-// SAVE DECORATIONS
-// =================================
-
-function savePlacedItems(){
-
-  localStorage.setItem(
-    "dreamRoomFreePlaced",
-    JSON.stringify(placed)
-  );
-
-}
-
-// =================================
-// GET ROOM POSITION
-// Chuyển tọa độ pixel thành phần trăm
-// =================================
-
-function getRoomPosition(clientX,clientY){
-
-  const room = document.getElementById("room");
-  const rect = room.getBoundingClientRect();
-
-  const x = Math.max(
-    3,
-    Math.min(97,((clientX-rect.left)/rect.width)*100)
-  );
-
-  const y = Math.max(
-    5,
-    Math.min(95,((clientY-rect.top)/rect.height)*100)
-  );
-
-  return {x,y};
-
-}
-
-// =================================
-// CREATE ROOM SCENE
+// ROOMS / INVENTORY
 // =================================
 
 function renderRoomScene(){
-
   const room = document.getElementById("room");
-
-  const data = rooms[currentRoom];
-
-  room.className = "room " + data.theme;
-
+  room.className = "room " + rooms[currentRoom].theme;
   document.getElementById("roomTitle").textContent =
-    `${data.emoji} ${data.name}`;
-
-  room.querySelectorAll(".placed-item").forEach(item=>{
-    item.remove();
-  });
-
+    `${rooms[currentRoom].emoji} ${rooms[currentRoom].name}`;
   renderPlacedItems();
-
 }
 
-// =================================
-// ROOM TABS
-// =================================
-
 function renderRoomTabs(){
-
   const area = document.getElementById("roomTabs");
-
   area.innerHTML = "";
 
   rooms.forEach((room,index)=>{
-
     const button = document.createElement("button");
-
     button.className = "room-tab";
-
-    button.textContent =
-      stars >= room.unlock
+    button.textContent = stars >= room.unlock
       ? `${room.emoji} ${room.name}`
       : `🔒 ${room.name} (${room.unlock} ⭐)`;
-
     button.disabled = stars < room.unlock;
-
-    if(index === currentRoom){
-      button.classList.add("active");
-    }
-
+    if(index === currentRoom) button.classList.add("active");
     button.onclick = ()=>switchRoom(index);
-
     area.appendChild(button);
-
   });
-
 }
-
-// =================================
-// SWITCH ROOM
-// =================================
 
 function switchRoom(index){
-
   if(stars < rooms[index].unlock)return;
-
   currentRoom = index;
-  selectedDecoration = null;
-
-  document.getElementById("roomHint").textContent =
-    `Welcome to Tom's ${rooms[index].name}! Choose a decoration and tap anywhere in the room.`;
-
+  selectedInventory = null;
+  selectedObjectId = null;
   renderRoomScene();
   updateRoom();
-
+  document.getElementById("roomHint").textContent =
+    `Welcome to ${rooms[index].name}! Choose an item or character to bring into the room.`;
 }
 
-// =================================
-// RENDER DECORATIONS
-// =================================
-
 function renderDecorations(){
-
   const area = document.getElementById("decorations");
-
   area.innerHTML = "";
 
-  const furniture = rooms[currentRoom].furniture;
-
-  furniture.forEach((item,index)=>{
-
+  rooms[currentRoom].furniture.forEach((item,index)=>{
     const button = document.createElement("button");
-
     button.className = "decor";
-
     button.disabled = stars < item.unlock;
 
     if(stars >= item.unlock){
-
       button.innerHTML = `
         <img class="decor-thumb" src="${item.image}"
           onerror="this.style.display='none';
           this.nextElementSibling.style.display='inline'">
-
         <span class="decor-fallback">${item.emoji}</span>
-
         <span>${item.name}</span>
       `;
-
     }else{
-
-      button.textContent =
-        `🔒 ${item.name} (${item.unlock} ⭐)`;
-
+      button.textContent = `🔒 ${item.name} (${item.unlock} ⭐)`;
     }
 
     button.onclick = ()=>{
-
       if(stars < item.unlock)return;
-
-      selectedDecoration = index;
-
-      document.querySelectorAll(".decor")
-        .forEach(b=>b.classList.remove("active"));
-
-      button.classList.add("active");
-
+      selectedInventory = {type:"furniture",index};
+      selectedObjectId = null;
+      renderInventorySelection();
       document.getElementById("roomHint").textContent =
-        `You chose ${item.name}! Tap anywhere in the room to place it.`;
-
+        `Selected ${item.name}. Tap anywhere in the room to add it.`;
     };
-
     area.appendChild(button);
-
   });
 
+  renderInventorySelection();
+}
+
+function renderCharacters(){
+  const area = document.getElementById("characters");
+  area.innerHTML = "";
+
+  characters.forEach(character=>{
+    const alreadyInRoom = roomObjects().some(obj=>
+      obj.type === "character" && obj.characterId === character.id
+    );
+
+    const button = document.createElement("button");
+    button.className = "decor";
+    button.innerHTML = `
+      <img class="decor-thumb" src="${character.image}" alt=""
+        onerror="this.style.display='none';
+        this.nextElementSibling.style.display='inline'">
+      <span class="decor-fallback">${character.emoji}</span>
+      <span>${character.name}${alreadyInRoom ? " ✓" : ""}</span>
+    `;
+    button.disabled = alreadyInRoom;
+    button.title = alreadyInRoom
+      ? `${character.name} is already in this room`
+      : `Bring ${character.name} into the room`;
+
+    button.onclick = ()=>{
+      if(alreadyInRoom)return;
+      selectedInventory = {type:"character",characterId:character.id};
+      selectedObjectId = null;
+      renderInventorySelection();
+      document.getElementById("roomHint").textContent =
+        `Selected ${character.name}. Tap anywhere in the room to bring ${character.name} in.`;
+    };
+    area.appendChild(button);
+  });
+
+  renderInventorySelection();
+}
+
+function renderInventorySelection(){
+  document.querySelectorAll(".decor").forEach(button=>{
+    button.classList.remove("selected-inventory");
+  });
+  if(!selectedInventory)return;
+
+  const allButtons = [
+    ...document.querySelectorAll("#characters .decor"),
+    ...document.querySelectorAll("#decorations .decor")
+  ];
+  const targetName = selectedInventory.type === "character"
+    ? characters.find(c=>c.id===selectedInventory.characterId)?.name
+    : rooms[currentRoom].furniture[selectedInventory.index]?.name;
+
+  const button = allButtons.find(b=>b.textContent.includes(targetName || "\u0000"));
+  if(button)button.classList.add("selected-inventory");
+}
+
+function updateRoom(){
+  document.getElementById("starCount").textContent = stars;
+  renderRoomTabs();
+  renderCharacters();
+  renderDecorations();
+  renderPlacedItems();
+  updateSelectionTools();
 }
 
 // =================================
-// CREATE A DECORATION IN THE ROOM
+// PLACE / DRAW OBJECTS
 // =================================
 
-function createPlacedItem(index,x,y,scale=1,recordId=-1){
+function getRoomPosition(clientX,clientY){
+  const rect = document.getElementById("room").getBoundingClientRect();
+  return {
+    x:Math.max(3,Math.min(97,((clientX-rect.left)/rect.width)*100)),
+    y:Math.max(5,Math.min(95,((clientY-rect.top)/rect.height)*100))
+  };
+}
 
-  const item = rooms[currentRoom].furniture[index];
+function getObjectInfo(record){
+  if(record.type === "character"){
+    return characters.find(c=>c.id === record.characterId);
+  }
+  return rooms[currentRoom].furniture[record.index];
+}
+
+function createPlacedItem(record){
+  const info = getObjectInfo(record);
+  if(!info)return null;
 
   const element = document.createElement("div");
+  element.className = "placed-item" +
+    (record.type === "character" ? " character-item" : "");
+  element.dataset.objectId = record.id;
+  element.style.left = record.x + "%";
+  element.style.top = record.y + "%";
+  element.style.setProperty("--item-scale",record.scale || 1);
+  if(record.id === selectedObjectId)element.classList.add("selected");
 
-  element.className = "placed-item";
-
-  element.dataset.index = index;
-  element.dataset.recordId = recordId;
-  element.dataset.scale = scale;
-  element.style.setProperty("--item-scale",scale);
-
-  element.style.left = x + "%";
-  element.style.top = y + "%";
+  const visual = document.createElement("div");
+  visual.className = "object-visual";
 
   const img = document.createElement("img");
-
-  img.src = item.image;
-  img.alt = item.name;
+  img.src = info.image;
+  img.alt = info.name;
   img.draggable = false;
 
   const fallback = document.createElement("span");
-
   fallback.className = "item-fallback";
-  fallback.textContent = item.emoji;
-
+  fallback.textContent = info.emoji;
   fallback.style.display = "none";
 
   img.onerror = ()=>{
@@ -1179,385 +1168,317 @@ function createPlacedItem(index,x,y,scale=1,recordId=-1){
     fallback.style.display = "block";
   };
 
-  element.appendChild(img);
-  element.appendChild(fallback);
-
-  element.title = item.name;
-
+  visual.appendChild(img);
+  visual.appendChild(fallback);
+  element.appendChild(visual);
+  element.title = info.name;
   document.getElementById("room").appendChild(element);
-
   return element;
-
 }
 
-// =================================
-// PLACE DECORATION
-// Chạm vào vị trí bất kỳ trong phòng
-// =================================
+function renderPlacedItems(){
+  const room = document.getElementById("room");
+  room.querySelectorAll(".placed-item").forEach(el=>el.remove());
+  roomObjects().forEach(record=>createPlacedItem(record));
+  updateSelectionTools();
+}
 
-function placeDecorationAt(clientX,clientY,event){
+function placeSelectedObject(clientX,clientY){
+  if(!selectedInventory)return;
 
-  if(selectedDecoration === null)return;
+  const pos = getRoomPosition(clientX,clientY);
+  let record;
 
-  const furniture = rooms[currentRoom].furniture;
-  const item = furniture[selectedDecoration];
+  if(selectedInventory.type === "character"){
+    const character = characters.find(c=>c.id === selectedInventory.characterId);
+    if(!character)return;
 
-  if(!item || stars < item.unlock)return;
+    const alreadyThere = roomObjects().some(obj=>
+      obj.type === "character" && obj.characterId === character.id
+    );
+    if(alreadyThere)return;
 
-  const position = getRoomPosition(clientX,clientY);
+    record = {
+      id:makeObjectId(),
+      type:"character",
+      characterId:character.id,
+      x:pos.x,y:pos.y,scale:1
+    };
+  }else{
+    const index = selectedInventory.index;
+    const furniture = rooms[currentRoom].furniture[index];
+    if(!furniture || stars < furniture.unlock)return;
 
-  if(!placed[currentRoom]){
-    placed[currentRoom] = [];
+    record = {
+      id:makeObjectId(),
+      type:"furniture",
+      index,
+      x:pos.x,y:pos.y,scale:1
+    };
   }
 
-  const record = {
-    index:selectedDecoration,
-    x:position.x,
-    y:position.y,
-    scale:1
-  };
-
-  placed[currentRoom].push(record);
-  const recordId = placed[currentRoom].length - 1;
-
-  const element = createPlacedItem(
-    selectedDecoration,
-    position.x,
-    position.y,
-    1,
-    recordId
-  );
-
-  selectedDecoration = null;
-
-  document.querySelectorAll(".decor")
-    .forEach(b=>b.classList.remove("active"));
-
-  document.getElementById("roomHint").textContent =
-    "Great! Drag your decoration anywhere you like!";
-
-  renderDecorations();
+  roomObjects().push(record);
+  selectedObjectId = record.id;
+  selectedInventory = null;
   savePlacedItems();
+  renderPlacedItems();
+  renderCharacters();
+  renderDecorations();
+  updateSelectionTools();
 
-  if(event){
-    startDragging(event,element);
-  }
-
+  const info = getObjectInfo(record);
+  document.getElementById("roomHint").textContent =
+    `${info.name} is in the room! Drag to move, use + / − or pinch to resize.`;
 }
 
 // =================================
-// START DRAGGING
+// SELECT / MOVE / RESIZE / STASH
 // =================================
 
-function getPointerDistance(a,b){
+function selectObject(id){
+  selectedObjectId = id;
+  selectedInventory = null;
+  document.querySelectorAll(".placed-item").forEach(el=>{
+    el.classList.toggle("selected",el.dataset.objectId === id);
+  });
+  updateSelectionTools();
+}
+
+function selectedRecord(){
+  return roomObjects().find(obj=>obj.id === selectedObjectId) || null;
+}
+
+function updateSelectionTools(){
+  const record = selectedRecord();
+  const label = document.getElementById("selectedLabel");
+  if(!label)return;
+
+  if(!record){
+    label.textContent = "Select an item in the room to edit its size or put it away.";
+    return;
+  }
+  const info = getObjectInfo(record);
+  label.textContent = `${info ? info.name : "Object"} · Size: ${Math.round((record.scale || 1)*100)}%`;
+}
+
+function changeSelectedScale(amount){
+  const record = selectedRecord();
+  if(!record)return;
+
+  record.scale = Math.max(0.35,Math.min(2.8,Math.round(((record.scale || 1)+amount)*100)/100));
+  const element = document.querySelector(`.placed-item[data-object-id="${record.id}"]`);
+  if(element)element.style.setProperty("--item-scale",record.scale);
+
+  savePlacedItems();
+  updateSelectionTools();
+}
+
+function resetSelectedScale(){
+  const record = selectedRecord();
+  if(!record)return;
+  record.scale = 1;
+  const element = document.querySelector(`.placed-item[data-object-id="${record.id}"]`);
+  if(element)element.style.setProperty("--item-scale",1);
+  savePlacedItems();
+  updateSelectionTools();
+}
+
+function stashSelected(){
+  if(!selectedObjectId)return;
+  placed[currentRoom] = roomObjects().filter(obj=>obj.id !== selectedObjectId);
+  selectedObjectId = null;
+  savePlacedItems();
+  renderPlacedItems();
+  renderCharacters();
+  renderDecorations();
+  document.getElementById("roomHint").textContent =
+    "The item has been put back in the inventory. You can bring it out again anytime!";
+}
+
+// =================================
+// POINTER DRAG + TWO-FINGER PINCH
+// =================================
+
+function distanceBetween(a,b){
   return Math.hypot(a.x-b.x,a.y-b.y);
 }
 
-function saveElementRecord(element){
-  const roomItems = placed[currentRoom] || [];
-  const recordId = Number(element.dataset.recordId);
-  const record = roomItems[recordId];
+function handleRoomPointerDown(event){
+  const element = event.target.closest(".placed-item");
+
+  if(element){
+    event.preventDefault();
+    const id = element.dataset.objectId;
+    selectObject(id);
+
+    activePointers.set(event.pointerId,{
+      x:event.clientX,y:event.clientY,
+      pointerType:event.pointerType,
+      objectId:id
+    });
+
+    const pointersForObject = [...activePointers.values()]
+      .filter(p=>p.objectId === id && p.pointerType === "touch");
+
+    if(pointersForObject.length >= 2){
+      const record = selectedRecord();
+      const p1 = pointersForObject[0];
+      const p2 = pointersForObject[1];
+      pinchState = {
+        objectId:id,
+        startDistance:Math.max(1,distanceBetween(p1,p2)),
+        startScale:record ? (record.scale || 1) : 1
+      };
+      dragState = null;
+    }else{
+      dragState = {
+        objectId:id,
+        pointerId:event.pointerId
+      };
+      pinchState = null;
+    }
+
+    try{element.setPointerCapture(event.pointerId);}catch(error){}
+    return;
+  }
+
+  if(selectedInventory){
+    placeSelectedObject(event.clientX,event.clientY);
+    return;
+  }
+
+  selectedObjectId = null;
+  document.querySelectorAll(".placed-item").forEach(el=>el.classList.remove("selected"));
+  updateSelectionTools();
+}
+
+function handlePointerMove(event){
+  if(!activePointers.has(event.pointerId))return;
+
+  const pointer = activePointers.get(event.pointerId);
+  pointer.x = event.clientX;
+  pointer.y = event.clientY;
+
+  const record = roomObjects().find(obj=>obj.id === pointer.objectId);
   if(!record)return;
 
-  const rect = element.getBoundingClientRect();
-  const position = getRoomPosition(
-    rect.left + rect.width/2,
-    rect.top + rect.height/2
-  );
+  if(pinchState && pinchState.objectId === pointer.objectId){
+    const points = [...activePointers.values()]
+      .filter(p=>p.objectId === pointer.objectId && p.pointerType === "touch");
 
-  record.x = position.x;
-  record.y = position.y;
-  record.scale = Number(element.dataset.scale) || 1;
-  savePlacedItems();
-}
-
-function startDragging(event,element){
-
-  if(event.button !== undefined && event.button !== 0)return;
-
-  event.preventDefault();
-
-  document.querySelectorAll(".placed-item")
-    .forEach(item=>item.classList.remove("selected"));
-
-  element.classList.add("selected");
-  element.classList.add("dragging");
-
-  activeDrag = {
-    element:element,
-    pointerId:event.pointerId
-  };
-
-}
-
-// =================================
-// ROOM POINTER DOWN + TWO-FINGER PINCH
-// =================================
-
-function handleRoomPointerDown(event){
-
-  const element = event.target.closest(".placed-item");
-  roomPointers.set(event.pointerId,{
-    x:event.clientX,
-    y:event.clientY,
-    element:element
-  });
-
-  // Nếu ngón thứ hai chạm đúng món đồ đang kéo, chuyển sang pinch
-  if(element && activeDrag && activeDrag.element === element &&
-     activeDrag.pointerId !== event.pointerId){
-
-    event.preventDefault();
-    element.classList.remove("dragging");
-    const firstPointer = roomPointers.get(activeDrag.pointerId);
-    const secondPointer = roomPointers.get(event.pointerId);
-
-    if(firstPointer && secondPointer){
-      activePinch = {
-        element:element,
-        pointerA:activeDrag.pointerId,
-        pointerB:event.pointerId,
-        startDistance:getPointerDistance(firstPointer,secondPointer),
-        startScale:Number(element.dataset.scale) || 1
-      };
-      activeDrag = null;
-      element.classList.add("selected");
+    if(points.length >= 2){
+      const ratio = distanceBetween(points[0],points[1]) / pinchState.startDistance;
+      record.scale = Math.max(0.35,Math.min(2.8,
+        Math.round(pinchState.startScale*ratio*100)/100
+      ));
+      const element = document.querySelector(
+        `.placed-item[data-object-id="${record.id}"]`
+      );
+      if(element)element.style.setProperty("--item-scale",record.scale);
+      updateSelectionTools();
+      event.preventDefault();
       return;
     }
   }
 
-  // Kéo đồ đã đặt bằng một ngón tay
-  if(element){
-    startDragging(event,element);
-    return;
-  }
+  if(dragState && dragState.pointerId === event.pointerId){
+    const pos = getRoomPosition(event.clientX,event.clientY);
+    record.x = pos.x;
+    record.y = pos.y;
 
-  // Chạm vào phòng để đặt món đang chọn
-  if(selectedDecoration !== null){
-    placeDecorationAt(event.clientX,event.clientY,event);
-    return;
-  }
-
-  document.getElementById("roomHint").textContent =
-    "Choose a decoration first, then tap anywhere in the room!";
-
-}
-
-// =================================
-// DRAG / PINCH MOVE
-// =================================
-
-function handlePointerMove(event){
-
-  if(roomPointers.has(event.pointerId)){
-    const pointer = roomPointers.get(event.pointerId);
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-  }
-
-  if(activePinch &&
-     (event.pointerId === activePinch.pointerA ||
-      event.pointerId === activePinch.pointerB)){
-
-    const a = roomPointers.get(activePinch.pointerA);
-    const b = roomPointers.get(activePinch.pointerB);
-    if(!a || !b)return;
-
-    event.preventDefault();
-    const distance = getPointerDistance(a,b);
-    if(activePinch.startDistance > 0){
-      const nextScale = Math.max(0.35,Math.min(3.5,
-        activePinch.startScale * distance / activePinch.startDistance
-      ));
-      activePinch.element.dataset.scale = nextScale;
-      activePinch.element.style.setProperty("--item-scale",nextScale);
-      saveElementRecord(activePinch.element);
+    const element = document.querySelector(
+      `.placed-item[data-object-id="${record.id}"]`
+    );
+    if(element){
+      element.style.left = pos.x + "%";
+      element.style.top = pos.y + "%";
     }
-    return;
+    event.preventDefault();
   }
-
-  if(!activeDrag)return;
-  if(event.pointerId !== activeDrag.pointerId)return;
-
-  event.preventDefault();
-  const element = activeDrag.element;
-  const position = getRoomPosition(event.clientX,event.clientY);
-  element.style.left = position.x + "%";
-  element.style.top = position.y + "%";
-
 }
-
-// =================================
-// DRAG / PINCH END
-// =================================
 
 function handlePointerUp(event){
+  if(!activePointers.has(event.pointerId))return;
 
-  roomPointers.delete(event.pointerId);
+  const ended = activePointers.get(event.pointerId);
+  activePointers.delete(event.pointerId);
 
-  if(activePinch &&
-     (event.pointerId === activePinch.pointerA ||
-      event.pointerId === activePinch.pointerB)){
+  const remaining = [...activePointers.values()]
+    .filter(p=>p.objectId === ended.objectId && p.pointerType === "touch");
 
-    const element = activePinch.element;
-    const remainingId = event.pointerId === activePinch.pointerA
-      ? activePinch.pointerB : activePinch.pointerA;
-    activePinch = null;
-    saveElementRecord(element);
-
-    // Nếu còn một ngón trên đồ vật thì tiếp tục kéo bằng ngón đó
-    if(roomPointers.has(remainingId)){
-      element.classList.add("dragging");
-      activeDrag = {element:element,pointerId:remainingId};
+  if(pinchState && pinchState.objectId === ended.objectId){
+    pinchState = null;
+    if(remaining.length === 1){
+      const remainingEntry = [...activePointers.entries()]
+        .find(([id,p])=>p.objectId === ended.objectId && p.pointerType === "touch");
+      if(remainingEntry){
+        dragState = {
+          objectId:ended.objectId,
+          pointerId:remainingEntry[0]
+        };
+      }
+    }else{
+      dragState = null;
     }
-    return;
-  }
-
-  if(!activeDrag || event.pointerId !== activeDrag.pointerId)return;
-
-  const element = activeDrag.element;
-  element.classList.remove("dragging");
-
-  const position = getRoomPosition(event.clientX,event.clientY);
-  element.style.left = position.x + "%";
-  element.style.top = position.y + "%";
-
-  const roomItems = placed[currentRoom] || [];
-  const recordId = Number(element.dataset.recordId);
-  if(roomItems[recordId]){
-    roomItems[recordId].x = position.x;
-    roomItems[recordId].y = position.y;
-    roomItems[recordId].scale = Number(element.dataset.scale) || 1;
+  }else if(dragState && dragState.pointerId === event.pointerId){
+    dragState = null;
   }
 
   savePlacedItems();
-  activeDrag = null;
-
+  updateSelectionTools();
 }
 
-// =================================
-// DISPLAY ALL PLACED ITEMS
-// =================================
-
-function renderPlacedItems(){
-
-  const room = document.getElementById("room");
-
-  room.querySelectorAll(".placed-item").forEach(element=>{
-    element.remove();
-  });
-
-  const roomItems = placed[currentRoom] || [];
-
-  roomItems.forEach(record=>{
-
-    if(!record || !Number.isInteger(record.index))return;
-
-    const item = rooms[currentRoom].furniture[record.index];
-
-    if(!item)return;
-
-    const x = Number.isFinite(record.x) ? record.x : 50;
-    const y = Number.isFinite(record.y) ? record.y : 50;
-    const scale = Number.isFinite(record.scale) ? record.scale : 1;
-
-    createPlacedItem(record.index,x,y,scale,roomItems.indexOf(record));
-
-  });
-
-}
+document.getElementById("room").addEventListener("pointerdown",handleRoomPointerDown);
+document.addEventListener("pointermove",handlePointerMove,{passive:false});
+document.addEventListener("pointerup",handlePointerUp);
+document.addEventListener("pointercancel",handlePointerUp);
 
 // =================================
-// UPDATE ROOM
-// =================================
-
-function updateRoom(){
-
-  document.getElementById("starCount").textContent = stars;
-
-  renderRoomTabs();
-  renderDecorations();
-  renderPlacedItems();
-
-}
-
-// =================================
-// RESET ROOMS
-// Xóa đồ trang trí, giữ nguyên sao
+// RESET
 // =================================
 
 function resetRoom(){
-
-  if(!confirm(
-    "Clear all furniture from every room? Your stars will be kept!"
-  ))return;
-
+  if(!confirm("Clear all furniture and characters from every room? Your stars will be kept!"))return;
   placed = {};
-  selectedDecoration = null;
+  rooms.forEach((room,index)=>placed[index]=[]);
+  selectedInventory = null;
+  selectedObjectId = null;
   currentRoom = 0;
-
-  localStorage.removeItem("dreamRoomFreePlaced");
-
+  savePlacedItems();
+  renderRoomScene();
+  updateRoom();
   document.getElementById("roomHint").textContent =
     "All rooms are empty! Your stars are safe! ⭐";
-
-  renderRoomScene();
-  updateRoom();
-
 }
-
-// =================================
-// RESET EVERYTHING
-// Xóa sao và đồ trang trí
-// =================================
 
 function resetEverything(){
-
-  if(!confirm(
-    "Reset EVERYTHING? All stars, unlocked rooms and decorations will be lost!"
-  ))return;
-
+  if(!confirm("Reset EVERYTHING? All stars, unlocked rooms, furniture and characters will be lost!"))return;
   stars = 0;
   placed = {};
-  selectedDecoration = null;
+  rooms.forEach((room,index)=>placed[index]=[]);
+  selectedInventory = null;
+  selectedObjectId = null;
   currentRoom = 0;
-
   localStorage.removeItem("dreamRoomStars");
-  localStorage.removeItem("dreamRoomFreePlaced");
-
-  document.getElementById("roomHint").textContent =
-    "Welcome back! Start decorating your rooms again!";
-
+  savePlacedItems();
   renderRoomScene();
   updateRoom();
-
+  document.getElementById("roomHint").textContent =
+    "Welcome back! Start collecting stars and decorating again!";
 }
-
-// =================================
-// DRAG EVENT LISTENERS
-// =================================
-
-document.getElementById("room")
-  .addEventListener("pointerdown",handleRoomPointerDown);
-
-document.addEventListener("pointermove",handlePointerMove);
-
-document.addEventListener("pointerup",handlePointerUp);
-
-document.addEventListener("pointercancel",handlePointerUp);
 
 // =================================
 // START GAME
 // =================================
 
+rooms.forEach((room,index)=>{
+  if(!Array.isArray(placed[index]))placed[index]=[];
+});
+
 createQuestions();
-
 renderRoomScene();
-
 updateRoom();
-
 showQuestion();
-
 </script>
 
 </body>
