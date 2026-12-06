@@ -232,9 +232,10 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
 }
 
 .room-capacity{
-  flex:0 0 100%;
-  width:100%;
-  margin:4px 0 8px;
+  flex:0 0 auto;
+  width:auto;
+  white-space:nowrap;
+  margin:4px 8px;
   text-align:center;
   font-size:13px;
   font-weight:700;
@@ -243,46 +244,41 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
 
 .decorations{
   display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-  justify-content:center;
+  gap:8px;
+  flex-wrap:nowrap;
+  justify-content:flex-start;
+  align-items:center;
+  overflow-x:auto;
+  overflow-y:hidden;
   margin-top:10px;
+  padding:10px;
+  border:4px solid #8bc7f4;
+  border-radius:22px;
+  background:linear-gradient(#fff9e8,#ffefc8);
+  box-shadow:0 4px 0 #5da5df;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
 }
 
 .decor{
-  border:2px solid #e6def8;
-  background:#faf7ff;
-  border-radius:14px;
-  padding:9px 12px;
+  flex:0 0 78px;
+  width:78px;
+  height:82px;
+  border:2px solid #f4d99e;
+  background:#fff8e9;
+  border-radius:16px;
+  padding:7px;
   cursor:pointer;
-  font-size:14px;
-  font-weight:bold;
   color:#65518e;
   display:flex;
   align-items:center;
-  gap:8px;
+  justify-content:center;
+  position:relative;
 }
-
-.decor:disabled{
-  opacity:.35;
-  cursor:not-allowed;
-}
-
-.decor.active{
-  border-color:#f5ae32;
-  background:#fff6d9;
-}
-
-.decor-thumb{
-  width:42px;
-  height:42px;
-  object-fit:contain;
-}
-
-.decor-fallback{
-  display:none;
-  font-size:28px;
-}
+.decor:disabled{opacity:.42;cursor:not-allowed}
+.decor.active,.decor.selected-inventory{border-color:#f5ae32;background:#fff1bf;box-shadow:0 0 0 2px #f5ae32 inset}
+.decor-thumb{width:100%;height:100%;object-fit:contain}
+.decor-fallback{display:none;font-size:42px;line-height:1}
 
 .reset-buttons{
   display:flex;
@@ -315,8 +311,8 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
 .shelf-title{
   text-align:center;
   color:#7654b8;
-  margin:16px 0 8px;
-  font-size:16px;
+  margin:13px 0 6px;
+  font-size:15px;
 }
 .selection-tools{
   display:flex;
@@ -391,6 +387,9 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
   .placed-item .item-fallback{font-size:45px}
   .placed-item.character-item .item-fallback{font-size:62px}
   .selection-tools button{padding:9px 12px}
+  .decorations{gap:6px;padding:7px;border-width:3px}
+  .decor{flex-basis:66px;width:66px;height:70px;border-radius:13px}
+  .decor-fallback{font-size:36px}
 }
 
 /* QUIZ */
@@ -578,7 +577,7 @@ Listen, choose, collect stars and decorate Ginger & Angela's rooms!
   </div>
 
   <p class="hint" id="roomHint">
-    Choose an item or character, then tap in the room. Drag to move and resize!
+    Choose an item from the shared tray, then tap in the room. Drag to move and resize!
   </p>
 
   <div class="selection-tools" id="selectionTools">
@@ -592,7 +591,7 @@ Listen, choose, collect stars and decorate Ginger & Angela's rooms!
   <h3 class="shelf-title">🧸 Characters</h3>
   <div class="decorations" id="characters"></div>
 
-  <h3 class="shelf-title">🪑 Room decorations</h3>
+  <h3 class="shelf-title">🎁 Shared decorations · dùng chung cho mọi phòng</h3>
   <div class="decorations" id="decorations"></div>
 
   <div class="reset-buttons">
@@ -867,7 +866,7 @@ function loadPlacedItems(){
       // Upgrade previous furniture-only save data.
       const index = Number(record.index);
       if(!Number.isInteger(index) || !room.furniture[index]) return null;
-      return {...common,type:"furniture",index};
+      return {...common,type:"furniture",roomIndex,index};
     }).filter(Boolean);
   });
   return upgraded;
@@ -1063,9 +1062,14 @@ function renderDecorations(){
   const furnitureCount = furnitureCountInCurrentRoom();
   const roomIsFull = furnitureCount >= MAX_FURNITURE_PER_ROOM;
 
-  rooms[currentRoom].furniture.forEach((item,index)=>{
+  const sharedItems = rooms.flatMap((room,roomIndex)=>
+    room.furniture.map((item,index)=>({item,roomIndex,index}))
+  );
+  sharedItems.forEach(({item,roomIndex,index})=>{
     const button = document.createElement("button");
     button.className = "decor";
+    button.dataset.itemKey = `${roomIndex}-${index}`;
+    button.title = `${item.name} · ${item.unlock} ⭐`;
     button.disabled = stars < item.unlock || roomIsFull;
     if(roomIsFull) button.title = "This room already has 10 furniture items. Remove one to add another.";
 
@@ -1075,13 +1079,12 @@ function renderDecorations(){
           onerror="this.style.display='none';
           this.nextElementSibling.style.display='inline'">
         <span class="decor-fallback">${item.emoji}</span>
-        <span>${item.name}</span>
       ` : `
         <span class="decor-fallback" style="display:inline">${item.emoji}</span>
-        <span>${item.name}</span>
       `;
     }else{
-      button.textContent = `🔒 ${item.name} (${item.unlock} ⭐)`;
+      button.innerHTML = `<span class="decor-fallback" style="display:inline">🔒</span>`;
+      button.title = `${item.name} · cần ${item.unlock} sao`;
     }
 
     button.onclick = ()=>{
@@ -1091,7 +1094,7 @@ function renderDecorations(){
           "This room is full (10/10). Put an item back in the inventory before adding another.";
         return;
       }
-      selectedInventory = {type:"furniture",index};
+      selectedInventory = {type:"furniture",roomIndex,index};
       selectedObjectId = null;
       renderInventorySelection();
       document.getElementById("roomHint").textContent =
@@ -1157,9 +1160,11 @@ function renderInventorySelection(){
   ];
   const targetName = selectedInventory.type === "character"
     ? characters.find(c=>c.id===selectedInventory.characterId)?.name
-    : rooms[currentRoom].furniture[selectedInventory.index]?.name;
+    : null;
 
-  const button = allButtons.find(b=>b.textContent.includes(targetName || "\u0000"));
+  const button = selectedInventory.type === "furniture"
+    ? allButtons.find(b=>b.dataset.itemKey === `${selectedInventory.roomIndex}-${selectedInventory.index}`)
+    : allButtons.find(b=>b.textContent.includes(targetName || "\u0000"));
   if(button)button.classList.add("selected-inventory");
 }
 
@@ -1188,7 +1193,7 @@ function getObjectInfo(record){
   if(record.type === "character"){
     return characters.find(c=>c.id === record.characterId);
   }
-  return rooms[currentRoom].furniture[record.index];
+  return rooms[record.roomIndex ?? currentRoom].furniture[record.index];
 }
 
 function createPlacedItem(record){
@@ -1269,12 +1274,14 @@ function placeSelectedObject(clientX,clientY){
     };
   }else{
     const index = selectedInventory.index;
-    const furniture = rooms[currentRoom].furniture[index];
+    const roomIndex = selectedInventory.roomIndex;
+    const furniture = rooms[roomIndex]?.furniture[index];
     if(!furniture || stars < furniture.unlock)return;
 
     record = {
       id:makeObjectId(),
       type:"furniture",
+      roomIndex,
       index,
       x:pos.x,y:pos.y,scale:1
     };
