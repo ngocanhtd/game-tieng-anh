@@ -231,6 +231,16 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
   min-height:18px;
 }
 
+.room-capacity{
+  flex:0 0 100%;
+  width:100%;
+  margin:4px 0 8px;
+  text-align:center;
+  font-size:13px;
+  font-weight:700;
+  color:#7654b8;
+}
+
 .decorations{
   display:flex;
   gap:10px;
@@ -351,7 +361,13 @@ h1{text-align:center;color:#7654b8;margin:5px 0}
   transform-origin:center;
   pointer-events:none;
 }
-.placed-item.character-item{width:112px;height:150px}
+/* Characters always stay above furniture so they are never hidden. */
+.placed-item.character-item{
+  width:112px;
+  height:150px;
+  z-index:30;
+}
+.placed-item.character-item.dragging{z-index:40}
 .placed-item.character-item .object-visual{width:100%;height:100%}
 .placed-item .object-visual img{
   width:100%;
@@ -738,7 +754,12 @@ const rooms = [
       {name:"Wardrobe",emoji:"🚪",image:"furniture/wardrobe.png",unlock:3},
       {name:"Rug",emoji:"🟫",image:"furniture/rug.png",unlock:5},
       {name:"Curtains",emoji:"🪟",image:"furniture/curtains.png",unlock:7},
-      {name:"Clock",emoji:"🕒",image:"furniture/clock.png",unlock:9}
+      {name:"Clock",emoji:"🕒",image:"furniture/clock.png",unlock:9},
+      {name:"Bedside Table",emoji:"🛋️",image:"",unlock:11},
+      {name:"Lamp",emoji:"💡",image:"",unlock:13},
+      {name:"Plant",emoji:"🪴",image:"",unlock:15},
+      {name:"Mirror",emoji:"🪞",image:"",unlock:17},
+      {name:"Toy Box",emoji:"🧸",image:"",unlock:19}
     ]
   },
 
@@ -750,25 +771,35 @@ const rooms = [
 
     furniture:[
       {name:"Desk",emoji:"🪑",image:"furniture/desk.png",unlock:20},
-      {name:"Chair",emoji:"💺",image:"furniture/chair.png",unlock:23},
-      {name:"Bookshelf",emoji:"📚",image:"furniture/bookshelf.png",unlock:26},
-      {name:"Globe",emoji:"🌎",image:"furniture/globe.png",unlock:29},
-      {name:"Calendar",emoji:"📅",image:"furniture/calendar.png",unlock:32}
+      {name:"Chair",emoji:"💺",image:"furniture/chair.png",unlock:22},
+      {name:"Bookshelf",emoji:"📚",image:"furniture/bookshelf.png",unlock:24},
+      {name:"Globe",emoji:"🌎",image:"furniture/globe.png",unlock:26},
+      {name:"Calendar",emoji:"📅",image:"furniture/calendar.png",unlock:28},
+      {name:"Computer",emoji:"💻",image:"",unlock:30},
+      {name:"Desk Lamp",emoji:"🔦",image:"",unlock:32},
+      {name:"School Bag",emoji:"🎒",image:"",unlock:34},
+      {name:"Pencil Holder",emoji:"✏️",image:"",unlock:36},
+      {name:"Plant Pot",emoji:"🪴",image:"",unlock:38}
     ]
   },
 
   {
     name:"Playroom",
     emoji:"🎠",
-    unlock:35,
+    unlock:39,
     theme:"playroom",
 
     furniture:[
-      {name:"Slide",emoji:"🛝",image:"furniture/slide.png",unlock:35},
-      {name:"Toy Car",emoji:"🚗",image:"furniture/toy_car.png",unlock:38},
-      {name:"Dollhouse",emoji:"🏠",image:"furniture/dollhouse.png",unlock:41},
-      {name:"Rocking Horse",emoji:"🐴",image:"furniture/rocking_horse.png",unlock:44},
-      {name:"Play Tent",emoji:"⛺",image:"furniture/play_tent.png",unlock:47}
+      {name:"Slide",emoji:"🛝",image:"furniture/slide.png",unlock:39},
+      {name:"Toy Car",emoji:"🚗",image:"furniture/toy_car.png",unlock:41},
+      {name:"Dollhouse",emoji:"🏠",image:"furniture/dollhouse.png",unlock:43},
+      {name:"Rocking Horse",emoji:"🐴",image:"furniture/rocking_horse.png",unlock:45},
+      {name:"Play Tent",emoji:"⛺",image:"furniture/play_tent.png",unlock:47},
+      {name:"Ball Pit",emoji:"🔵",image:"",unlock:49},
+      {name:"Toy Train",emoji:"🚂",image:"",unlock:51},
+      {name:"Teddy Bear",emoji:"🧸",image:"",unlock:53},
+      {name:"Building Blocks",emoji:"🧱",image:"",unlock:55},
+      {name:"Swing",emoji:"🎠",image:"",unlock:57}
     ]
   }
 
@@ -793,6 +824,7 @@ let activePointers = new Map();
 let dragState = null;
 let pinchState = null;
 let objectCounter = 1;
+const MAX_FURNITURE_PER_ROOM = 10;
 
 const characters = [
   {id:"ginger",name:"Ginger",image:"img/ginger.png",emoji:"🐱"},
@@ -850,6 +882,11 @@ function savePlacedItems(){
 function roomObjects(){
   if(!Array.isArray(placed[currentRoom])) placed[currentRoom] = [];
   return placed[currentRoom];
+}
+
+// Each room can contain up to 10 furniture items. Characters are separate.
+function furnitureCountInCurrentRoom(){
+  return roomObjects().filter(obj=>obj.type === "furniture").length;
 }
 
 // =================================
@@ -1023,17 +1060,24 @@ function renderDecorations(){
   const area = document.getElementById("decorations");
   area.innerHTML = "";
 
+  const furnitureCount = furnitureCountInCurrentRoom();
+  const roomIsFull = furnitureCount >= MAX_FURNITURE_PER_ROOM;
+
   rooms[currentRoom].furniture.forEach((item,index)=>{
     const button = document.createElement("button");
     button.className = "decor";
-    button.disabled = stars < item.unlock;
+    button.disabled = stars < item.unlock || roomIsFull;
+    if(roomIsFull) button.title = "This room already has 10 furniture items. Remove one to add another.";
 
     if(stars >= item.unlock){
-      button.innerHTML = `
+      button.innerHTML = item.image ? `
         <img class="decor-thumb" src="${item.image}"
           onerror="this.style.display='none';
           this.nextElementSibling.style.display='inline'">
         <span class="decor-fallback">${item.emoji}</span>
+        <span>${item.name}</span>
+      ` : `
+        <span class="decor-fallback" style="display:inline">${item.emoji}</span>
         <span>${item.name}</span>
       `;
     }else{
@@ -1042,6 +1086,11 @@ function renderDecorations(){
 
     button.onclick = ()=>{
       if(stars < item.unlock)return;
+      if(furnitureCountInCurrentRoom() >= MAX_FURNITURE_PER_ROOM){
+        document.getElementById("roomHint").textContent =
+          "This room is full (10/10). Put an item back in the inventory before adding another.";
+        return;
+      }
       selectedInventory = {type:"furniture",index};
       selectedObjectId = null;
       renderInventorySelection();
@@ -1050,6 +1099,11 @@ function renderDecorations(){
     };
     area.appendChild(button);
   });
+
+  const capacity = document.createElement("div");
+  capacity.className = "room-capacity";
+  capacity.textContent = `Placed items in this room: ${furnitureCount}/${MAX_FURNITURE_PER_ROOM}`;
+  area.appendChild(capacity);
 
   renderInventorySelection();
 }
@@ -1153,22 +1207,22 @@ function createPlacedItem(record){
   const visual = document.createElement("div");
   visual.className = "object-visual";
 
-  const img = document.createElement("img");
-  img.src = info.image;
-  img.alt = info.name;
-  img.draggable = false;
-
   const fallback = document.createElement("span");
   fallback.className = "item-fallback";
   fallback.textContent = info.emoji;
-  fallback.style.display = "none";
 
-  img.onerror = ()=>{
-    img.style.display = "none";
-    fallback.style.display = "block";
-  };
-
-  visual.appendChild(img);
+  if(info.image){
+    const img = document.createElement("img");
+    img.src = info.image;
+    img.alt = info.name;
+    img.draggable = false;
+    fallback.style.display = "none";
+    img.onerror = ()=>{
+      img.style.display = "none";
+      fallback.style.display = "block";
+    };
+    visual.appendChild(img);
+  }
   visual.appendChild(fallback);
   element.appendChild(visual);
   element.title = info.name;
@@ -1185,6 +1239,15 @@ function renderPlacedItems(){
 
 function placeSelectedObject(clientX,clientY){
   if(!selectedInventory)return;
+
+  if(selectedInventory.type === "furniture" &&
+     furnitureCountInCurrentRoom() >= MAX_FURNITURE_PER_ROOM){
+    selectedInventory = null;
+    renderInventorySelection();
+    document.getElementById("roomHint").textContent =
+      "This room is full (10/10). Put an item back in the inventory before adding another.";
+    return;
+  }
 
   const pos = getRoomPosition(clientX,clientY);
   let record;
