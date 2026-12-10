@@ -1,550 +1,339 @@
 
 <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Dream Room - English Game</title>
+<title>My Dream Room - Talking Tom Game</title>
 
 <style>
 *{box-sizing:border-box}
-
 body{
-  margin:0;
-  padding:16px;
+  margin:0;padding:0;
   font-family:Arial,sans-serif;
-  background:linear-gradient(135deg,#dff5ff,#fce7f3);
   color:#29334d;
-}
-
-.container{max-width:1050px;margin:auto}
-
-h1{text-align:center;color:#7654b8;margin:5px 0}
-.subtitle{text-align:center;margin:0 0 16px;color:#65708b}
-
-.panel{
-  background:white;
-  border-radius:22px;
-  padding:18px;
-  margin-bottom:16px;
-  box-shadow:0 5px 18px #62708b20;
-}
-
-/* ROOM */
-
-.stars{
-  font-size:23px;
-  text-align:center;
-  color:#efa900;
-  font-weight:bold;
-}
-
-.room-tabs{
-  display:flex;
-  justify-content:center;
-  gap:10px;
-  flex-wrap:wrap;
-  margin:16px 0;
-}
-
-.room-tab{
-  border:2px solid #e6def8;
-  background:#faf7ff;
-  color:#65518e;
-  padding:11px 15px;
-  border-radius:14px;
-  font-weight:bold;
-  cursor:pointer;
-}
-
-.room-tab.active{
-  border-color:#f5ae32;
-  background:#fff6d9;
-}
-
-.room-tab:disabled{
-  opacity:.4;
-  cursor:not-allowed;
-}
-
-.room{
-  position:relative;
-  height:360px;
+  background:linear-gradient(135deg,#dff5ff,#fce7f3);
   overflow:hidden;
-  border:5px solid #fff;
-  border-radius:18px;
-  background:linear-gradient(#ffe9c9 0 72%,#c9956a 72%);
-  isolation:isolate;
-  touch-action:none; /* Allow two-finger pinch without browser page zoom/scroll */
 }
-
-.room:before{
-  content:"";
+button{font-family:inherit}
+.container{
+  width:100%;max-width:1200px;
+  height:100dvh;min-height:440px;
+  margin:auto;padding:9px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.app-header{
+  display:flex;justify-content:space-between;
+  align-items:center;flex-shrink:0;
+}
+h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
+.stars{font-size:18px;color:#efa900;font-weight:bold;white-space:nowrap}
+.room-stars{
   position:absolute;
-  left:0;
-  right:0;
-  top:0;
-  height:8px;
-  background:#f4b6a3;
-  z-index:0;
+  top:10px;
+  left:12px;
+  z-index:40;
+  background:#ffffffdf;
+  padding:7px 12px;
+  border-radius:12px;
+  font-size:18px;
+  box-shadow:0 2px 6px #0001;
 }
+.room-tabs{
+  display:flex;justify-content:center;gap:7px;
+  flex-shrink:0;
+}
+.room-hint{
+  display:none;
+}
+.room-tab{
+  border:2px solid #e6def8;background:#faf7ff;
+  color:#65518e;padding:8px 13px;
+  border-radius:12px;font-weight:bold;
+  cursor:pointer;font-size:13px;
+}
+.room-tab.active{border-color:#f5ae32;background:#fff6d9}
+.room-tab:disabled{opacity:.4;cursor:not-allowed}
 
-.room.study{
-  background:linear-gradient(#dceeff 0 72%,#b58b67 72%);
+.room-area{
+  flex:1;min-height:0;position:relative;
+  display:flex;flex-direction:column;
 }
+.room{
+  position:relative;flex:1;min-height:0;
+  width:100%;overflow:hidden;
+  border:5px solid white;border-radius:18px;
+  background:linear-gradient(#ffe9c9 0 72%,#c9956a 72%);
+  isolation:isolate;touch-action:none;
+}
+.room:before{
+  content:"";position:absolute;left:0;right:0;top:0;
+  height:8px;background:#f4b6a3;z-index:0;
+}
+.room.study{background:linear-gradient(#dceeff 0 72%,#b58b67 72%)}
 .room.study:before{background:#92c5e9}
-
-.room.playroom{
-  background:linear-gradient(#ffe1ed 0 72%,#bd987c 72%);
-}
+.room.playroom{background:linear-gradient(#ffe1ed 0 72%,#bd987c 72%)}
 .room.playroom:before{background:#f3a7c5}
 
 .window{
-  position:absolute;
-  left:7%;
-  top:12%;
-  width:100px;
-  height:85px;
-  border:7px solid #fff;
-  background:#b8e8ff;
-  border-radius:8px;
+  position:absolute;left:7%;top:12%;
+  width:100px;height:85px;border:7px solid white;
+  background:#b8e8ff;border-radius:8px;z-index:1;
   box-shadow:inset 0 0 0 3px #8bc8e8;
-  z-index:1;
 }
-
 .window:before{
-  content:"";
-  position:absolute;
-  left:43%;
-  top:0;
-  bottom:0;
-  width:5px;
-  background:white;
+  content:"";position:absolute;left:43%;top:0;bottom:0;
+  width:5px;background:white;
 }
-
 .window:after{
-  content:"";
-  position:absolute;
-  left:0;
-  right:0;
-  top:43%;
-  height:5px;
-  background:white;
+  content:"";position:absolute;left:0;right:0;top:43%;
+  height:5px;background:white;
 }
-
 .curtain{
-  position:absolute;
-  left:4%;
-  top:10%;
-  width:112px;
-  height:94px;
+  position:absolute;left:4%;top:10%;
+  width:112px;height:94px;
   border-left:9px solid #f19db8;
   border-right:9px solid #f19db8;
-  pointer-events:none;
-  z-index:2;
+  pointer-events:none;z-index:2;
 }
-
-.tom{
-  position:absolute;
-  left:50%;
-  bottom:8px;
-  transform:translateX(-50%);
-  width:125px;
-  height:155px;
-  object-fit:contain;
-  z-index:2;
-  pointer-events:none;
-}
-
-.tom-fallback{
-  display:none;
-  position:absolute;
-  left:50%;
-  bottom:8px;
-  transform:translateX(-50%);
-  font-size:85px;
-  z-index:2;
-  pointer-events:none;
-}
-
 .room-title{
-  position:absolute;
-  top:12px;
-  right:14px;
-  background:#fff9;
-  border-radius:12px;
-  padding:7px 12px;
-  font-weight:bold;
-  color:#7654b8;
-  z-index:4;
-  pointer-events:none;
+  position:absolute;top:10px;right:12px;
+  background:#ffffffdd;border-radius:12px;
+  padding:7px 12px;font-weight:bold;
+  color:#7654b8;z-index:4;pointer-events:none;
+}
+.room-hint{
+  position:absolute;bottom:7px;left:50%;
+  transform:translateX(-50%);
+  z-index:35;background:#ffffffdf;
+  border-radius:20px;padding:5px 12px;
+  font-size:11px;white-space:nowrap;
+  pointer-events:none;max-width:90%;
+  overflow:hidden;text-overflow:ellipsis;
 }
 
-/* FREE DECORATION */
-
-.placed-item{
+/* BA NÚT CHỨC NĂNG NẰM TRONG KHUNG PHÒNG */
+.game-dock{
   position:absolute;
-  width:90px;
-  height:90px;
-  transform:translate(-50%,-50%);
+  right:12px;
+  bottom:12px;
+  z-index:50;
+
   display:flex;
+  flex-direction:column;
   align-items:center;
-  justify-content:center;
-  cursor:grab;
-  z-index:5;
-  touch-action:none;
-  user-select:none;
-  -webkit-user-select:none;
-}
-
-.placed-item img{
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  pointer-events:none;
-  -webkit-user-drag:none;
-}
-
-.placed-item .item-fallback{
-  font-size:55px;
-  line-height:1;
-  pointer-events:none;
-}
-
-.placed-item.dragging{
-  cursor:grabbing;
-  z-index:20;
-  filter:drop-shadow(0 4px 5px #3335);
-}
-
-.placed-item.selected{
-  outline:2px dashed #ffb52e;
-  outline-offset:3px;
-  border-radius:10px;
-}
-
-.hint{
-  text-align:center;
-  font-size:13px;
-  color:#667085;
-  margin:10px 0;
-  min-height:18px;
-}
-
-.room-capacity{
-  flex:0 0 auto;
-  width:auto;
-  white-space:nowrap;
-  margin:4px 8px;
-  text-align:center;
-  font-size:13px;
-  font-weight:700;
-  color:#7654b8;
-}
-
-.decorations{
-  display:flex;
   gap:8px;
-  flex-wrap:nowrap;
-  justify-content:flex-start;
-  align-items:center;
-  overflow-x:auto;
-  overflow-y:hidden;
-  margin-top:10px;
-  padding:10px;
-  border:4px solid #8bc7f4;
-  border-radius:22px;
-  background:linear-gradient(#fff9e8,#ffefc8);
-  box-shadow:0 4px 0 #5da5df;
-  scrollbar-width:thin;
-  -webkit-overflow-scrolling:touch;
-}
 
-.decor{
-  flex:0 0 78px;
-  width:78px;
-  height:82px;
-  border:2px solid #f4d99e;
-  background:#fff8e9;
-  border-radius:16px;
   padding:7px;
-  cursor:pointer;
-  color:#65518e;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  position:relative;
-}
-.decor:disabled{opacity:.42;cursor:not-allowed}
-.decor.active,.decor.selected-inventory{border-color:#f5ae32;background:#fff1bf;box-shadow:0 0 0 2px #f5ae32 inset}
-.decor-thumb{width:100%;height:100%;object-fit:contain}
-.decor-fallback{display:none;font-size:42px;line-height:1}
-
-.reset-buttons{
-  display:flex;
-  justify-content:center;
-  gap:12px;
-  flex-wrap:wrap;
-  margin-top:15px;
 }
 
-.reset-buttons button{
+.dock-button{
+  width:68px;
+  height:58px;
   border:0;
-  border-radius:25px;
-  padding:12px 20px;
-  font-weight:bold;
-  font-size:14px;
-  cursor:pointer;
-}
-
-.reset-room-btn{
-  background:#55b98a;
-  color:white;
-}
-
-.reset-all-btn{
-  background:#8c6bd1;
-  color:white;
-}
-
-/* CHARACTER / OBJECT CONTROLS */
-.shelf-title{
-  text-align:center;
-  color:#7654b8;
-  margin:13px 0 6px;
-  font-size:15px;
-}
-.selection-tools{
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:8px;
-  margin:12px auto;
-  padding:10px;
-  border-radius:14px;
-  background:#f6f1ff;
-}
-.selection-tools span{
-  width:100%;
-  text-align:center;
-  color:#65518e;
-  font-size:13px;
-}
-.selection-tools button{
-  border:0;
-  border-radius:10px;
-  padding:9px 14px;
-  background:#8065c5;
-  color:white;
-  font-size:17px;
+  border-radius:15px;
+  background:linear-gradient(145deg,#f5eaff,#e8d9ff);
+  color:#6245a5;
   font-weight:bold;
   cursor:pointer;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:2px;
+  font-size:10px;
 }
-.selection-tools button:last-child{background:#e58b83}
+
+.dock-button .dock-icon{font-size:25px}
+
+@media(max-width:650px){
+  .game-dock{
+    right:5px;
+    bottom:8px;
+    gap:5px;
+    padding:5px;
+  }
+  .dock-button{
+    width:54px;
+    height:49px;
+    font-size:8px;
+  }
+  .dock-button .dock-icon{font-size:21px}
+}
+.dock-button{
+  width:68px;height:58px;
+  border:0;border-radius:15px;
+  background:linear-gradient(145deg,#f5eaff,#e8d9ff);
+  color:#6245a5;font-weight:bold;cursor:pointer;
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  gap:2px;font-size:10px;
+}
+.dock-button .dock-icon{font-size:25px}
+.dock-button:active{transform:scale(.95)}
+
 .placed-item{
+  position:absolute;width:90px;height:90px;
+  transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;
+  cursor:grab;z-index:5;touch-action:none;
+  user-select:none;-webkit-user-select:none;
   --item-scale:1;
-  width:90px;
-  height:90px;
 }
 .placed-item .object-visual{
-  width:100%;
-  height:100%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
   transform:scale(var(--item-scale));
-  transform-origin:center;
-  pointer-events:none;
+  transform-origin:center;pointer-events:none;
 }
-/* Characters always stay above furniture so they are never hidden. */
-.placed-item.character-item{
-  width:112px;
-  height:150px;
-  z-index:30;
-}
-.placed-item.character-item.dragging{z-index:40}
-.placed-item.character-item .object-visual{width:100%;height:100%}
 .placed-item .object-visual img{
-  width:100%;
-  height:100%;
-  object-fit:contain;
+  width:100%;height:100%;object-fit:contain;
+  pointer-events:none;-webkit-user-drag:none;
 }
+.placed-item .item-fallback{font-size:55px;line-height:1}
+.placed-item.dragging{cursor:grabbing;z-index:20}
 .placed-item.selected{
   outline:2px dashed #ffb52e;
-  outline-offset:4px;
-  border-radius:12px;
+  outline-offset:4px;border-radius:12px;
 }
-.placed-item .item-fallback{font-size:55px}
+.placed-item.character-item{
+  width:112px;height:150px;z-index:30;
+}
+.placed-item.character-item.dragging{z-index:40}
 .placed-item.character-item .item-fallback{font-size:75px}
-.decor.selected-inventory{
-  border-color:#f5ae32;
-  background:#fff6d9;
+
+.selection-tools{
+  display:flex;align-items:center;justify-content:center;
+  gap:6px;flex-wrap:wrap;padding:5px;flex-shrink:0;
 }
+.selection-tools span{
+  font-size:12px;color:#65518e;
+  width:100%;text-align:center;
+}
+.selection-tools button{
+  border:0;border-radius:10px;padding:7px 13px;
+  background:#8065c5;color:white;
+  font-size:16px;font-weight:bold;cursor:pointer;
+}
+.selection-tools button:last-child{background:#e58b83}
+
+/* CỬA SỔ NỔI */
+.game-popup{
+  display:none;position:absolute;inset:0;
+  z-index:100;background:#26304b88;
+  border-radius:18px;padding:12px;
+  align-items:center;justify-content:center;
+}
+.game-popup.open{display:flex}
+.popup-content{
+  width:min(720px,100%);max-height:100%;
+  overflow:auto;background:white;
+  border-radius:20px;padding:14px;
+  box-shadow:0 8px 30px #0003;
+}
+.popup-header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:10px;margin-bottom:10px;
+}
+.popup-header h2{
+  margin:0;color:#7654b8;font-size:19px;
+}
+.close-popup{
+  border:0;border-radius:50%;width:36px;height:36px;
+  background:#ffe4e4;color:#a33;
+  font-size:22px;cursor:pointer;flex-shrink:0;
+}
+.popup-description{text-align:center;color:#737b90;font-size:12px}
+.shelf-title{text-align:left;color:#7654b8;margin:12px 0 7px;font-size:14px}
+.decorations{
+  display:flex;gap:8px;flex-wrap:wrap;
+  justify-content:flex-start;align-items:center;
+  max-height:260px;overflow-y:auto;
+  padding:9px;border:3px solid #8bc7f4;
+  border-radius:16px;background:linear-gradient(#fff9e8,#ffefc8);
+}
+.decor{
+  flex:0 0 76px;width:76px;height:82px;
+  border:2px solid #f4d99e;background:#fff8e9;
+  border-radius:14px;padding:6px;cursor:pointer;color:#65518e;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:3px;font-size:11px;
+}
+.decor:disabled{opacity:.4;cursor:not-allowed}
+.decor.selected-inventory{
+  border-color:#f5ae32;background:#fff1bf;
+  box-shadow:0 0 0 2px #f5ae32 inset;
+}
+.decor-thumb{width:48px;height:48px;object-fit:contain}
+.decor-fallback{display:none;font-size:36px}
+.reset-buttons{
+  display:flex;gap:8px;justify-content:center;
+  margin-top:12px;flex-wrap:wrap;
+}
+.reset-buttons button{
+  border:0;border-radius:20px;padding:10px 14px;
+  font-weight:bold;cursor:pointer;
+}
+.reset-room-btn{background:#55b98a;color:white}
+.reset-all-btn{background:#8c6bd1;color:white}
+
+/* BÀI KIỂM TRA */
+.game-top{display:flex;justify-content:space-between;gap:10px}
+.progress{height:10px;background:#eee;border-radius:20px;overflow:hidden;margin:10px 0}
+#bar{height:100%;width:0;background:#8c6bd1;transition:.3s}
+#questionText{text-align:center;font-size:17px;font-weight:bold}
+.listen{
+  display:block;margin:10px auto;background:#6e59b8;color:white;
+  border:0;border-radius:30px;padding:10px 22px;
+  font-weight:bold;cursor:pointer;
+}
+.answers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.answer{background:white;border:2px solid #e9e5f2;border-radius:13px;padding:7px;cursor:pointer;min-width:0}
+.answer img,.answer .fallback{width:100%;height:75px;object-fit:contain}
+.answer .fallback{font-size:40px;display:none;align-items:center;justify-content:center}
+.answer .word{display:none;font-weight:bold;color:#6245a5;margin-top:5px}
+.answer.correct{border-color:#35b875;background:#edfff5}
+.answer.wrong{border-color:#f19a9a;background:#fff0f0;opacity:.55}
+.answer:disabled{cursor:default}
+.feedback{text-align:center;font-weight:bold;min-height:24px;margin:8px 0}
+.next,.again{display:block;margin:8px auto;border:0;border-radius:25px;padding:10px 24px;font-weight:bold;cursor:pointer}
+.next{background:#ffbf55;color:#543b14}
+.again{background:#8c6bd1;color:white}
+.next:disabled{opacity:.4;cursor:not-allowed}
+.small{text-align:center;color:#737b90;font-size:12px}
+.finish{text-align:center;display:none}
+
 @media(max-width:650px){
+  .container{padding:6px;gap:6px}
+  .stars{font-size:14px}
+  .room-tab{font-size:10px;padding:7px 8px}
+  .room{border-width:3px}
+  .window{width:72px;height:65px}
+  .curtain{width:84px;height:75px}
+  .room-hint{font-size:9px}
+  .game-dock{bottom:38px;gap:5px;padding:5px 7px}
+  .dock-button{width:58px;height:52px;font-size:9px}
+  .dock-button .dock-icon{font-size:22px}
+  .answers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .answer img,.answer .fallback{height:65px}
+  .popup-content{padding:10px}
+  .decor{flex-basis:65px;width:65px;height:72px}
+  .decor-thumb{width:40px;height:40px}
   .placed-item{width:72px;height:72px}
   .placed-item.character-item{width:88px;height:120px}
   .placed-item .item-fallback{font-size:45px}
   .placed-item.character-item .item-fallback{font-size:62px}
-  .selection-tools button{padding:9px 12px}
-  .decorations{gap:6px;padding:7px;border-width:3px}
-  .decor{flex-basis:66px;width:66px;height:70px;border-radius:13px}
-  .decor-fallback{font-size:36px}
 }
-
-/* QUIZ */
-
-.game-top{
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-.progress{
-  height:12px;
-  background:#eee;
-  border-radius:20px;
-  overflow:hidden;
-  margin:12px 0;
-}
-
-#bar{
-  height:100%;
-  width:0;
-  background:#8c6bd1;
-  transition:.3s;
-}
-
-#questionText{
-  text-align:center;
-  font-size:19px;
-  font-weight:bold;
-}
-
-button{font-family:inherit}
-
-.listen{
-  display:block;
-  margin:12px auto;
-  background:#6e59b8;
-  color:white;
-  border:0;
-  border-radius:30px;
-  padding:12px 24px;
-  font-weight:bold;
-  cursor:pointer;
-  font-size:15px;
-}
-
-.answers{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:12px;
-  margin-top:16px;
-}
-
-.answer{
-  background:#fff;
-  border:3px solid #e9e5f2;
-  border-radius:16px;
-  padding:10px;
-  cursor:pointer;
-  min-width:0;
-}
-
-.answer img{
-  width:100%;
-  height:110px;
-  object-fit:contain;
-}
-
-.answer .fallback{
-  font-size:52px;
-  display:none;
-  height:110px;
-  align-items:center;
-  justify-content:center;
-}
-
-.answer .word{
-  display:none;
-  font-weight:bold;
-  color:#6245a5;
-  margin-top:5px;
-}
-
-.answer.correct{
-  border-color:#35b875;
-  background:#edfff5;
-}
-
-.answer.wrong{
-  border-color:#f19a9a;
-  background:#fff0f0;
-  opacity:.55;
-}
-
-.answer:disabled{cursor:default}
-
-.feedback{
-  text-align:center;
-  font-weight:bold;
-  font-size:20px;
-  min-height:30px;
-  margin:14px 0;
-}
-
-.next,.again{
-  display:block;
-  margin:10px auto;
-  border:0;
-  border-radius:25px;
-  padding:12px 28px;
-  font-weight:bold;
-  font-size:16px;
-  cursor:pointer;
-}
-
-.next{
-  background:#ffbf55;
-  color:#543b14;
-}
-
-.again{
-  background:#8c6bd1;
-  color:white;
-}
-
-.next:disabled{
-  opacity:.4;
-  cursor:not-allowed;
-}
-
-.small{
-  text-align:center;
-  color:#737b90;
-  font-size:13px;
-}
-
-.finish{
-  text-align:center;
-  display:none;
-}
-
-@media(max-width:650px){
-  body{padding:9px}
-  .panel{padding:12px}
-  .answers{grid-template-columns:repeat(2,1fr)}
-  .answer img,.answer .fallback{height:95px}
-  .room{height:330px}
-  .tom{width:105px;height:135px}
-  .window{width:78px;height:70px}
-  .curtain{width:90px;height:80px}
-  .room-tab{font-size:12px;padding:9px 10px}
-  .decor-thumb{width:34px;height:34px}
-  .placed-item{width:72px;height:72px}
-  .placed-item .item-fallback{font-size:45px}
+@media(max-height:550px){
+  .container{gap:4px;padding:5px}
+  .app-header h1{font-size:17px}
+  .room-tab{padding:5px 9px}
+  .selection-tools{padding:2px}
+  .game-dock{bottom:34px;padding:4px}
+  .dock-button{height:44px}
+  .dock-button .dock-icon{font-size:20px}
 }
 </style>
 </head>
@@ -552,155 +341,154 @@ button{font-family:inherit}
 <body>
 <div class="container">
 
-<h1>🏡 MY DREAM ROOM 🏡</h1>
-<p class="subtitle">
-Listen, choose, collect stars and decorate Ginger & Angela's rooms!
-</p>
-
-<!-- ROOMS -->
-
-<section class="panel">
-
-  <div class="stars">
-    ⭐ My stars: <span id="starCount">0</span>
-  </div>
-
-  <div class="room-tabs" id="roomTabs"></div>
+<nav class="room-tabs" id="roomTabs"></nav>
+<main class="room-area">
 
   <div class="room bedroom" id="room">
-
     <div class="window"></div>
     <div class="curtain"></div>
-
     <div class="room-title" id="roomTitle"></div>
+<div class="stars room-stars">
+  ⭐ <span id="starCount">0</span>
+</div>
+    <div class="room-hint" id="roomHint">
+      Choose a character or an item!
+    </div>
 
+    <!-- BA NÚT ĐÃ ĐƯỢC ĐƯA VÀO TRONG KHUNG PHÒNG -->
+    <div class="game-dock" id="gameDock">
+      <button class="dock-button" onclick="openPopup('avatarPopup')">
+        <span class="dock-icon">🐱</span>AVATAR
+      </button>
+      <button class="dock-button" onclick="openPopup('chestPopup')">
+        <span class="dock-icon">🧰</span>TREASURE
+      </button>
+      <button class="dock-button" onclick="openPopup('bookPopup')">
+        <span class="dock-icon">📖</span>ENGLISH
+      </button>
+    </div>
   </div>
 
-  <p class="hint" id="roomHint">
-    Choose an item from the shared tray, then tap in the room. Drag to move and resize!
-  </p>
-
   <div class="selection-tools" id="selectionTools">
-    <span id="selectedLabel">Select an item in the room to edit it.</span>
-    <button type="button" onclick="changeSelectedScale(0.1)" aria-label="Enlarge">＋</button>
-    <button type="button" onclick="changeSelectedScale(-0.1)" aria-label="Shrink">−</button>
-    <button type="button" onclick="resetSelectedScale()">↺ Size</button>
+    <span id="selectedLabel">Tap an object to edit it.</span>
+    <button type="button" onclick="changeSelectedScale(0.1)">＋</button>
+    <button type="button" onclick="changeSelectedScale(-0.1)">−</button>
+    <button type="button" onclick="resetSelectedScale()">↺</button>
     <button type="button" onclick="stashSelected()">📦 Put away</button>
   </div>
 
-  <h3 class="shelf-title">🧸 Characters</h3>
-  <div class="decorations" id="characters"></div>
-
-  <h3 class="shelf-title">🎁 Shared decorations · dùng chung cho mọi phòng</h3>
-  <div class="decorations" id="decorations"></div>
-
-  <div class="reset-buttons">
-
-    <button class="reset-room-btn" onclick="resetRoom()">
-      🏠 RESET ROOMS
-    </button>
-
-    <button class="reset-all-btn" onclick="resetEverything()">
-      🔄 RESET EVERYTHING
-    </button>
-
+  <div class="game-popup" id="avatarPopup">
+    <div class="popup-content">
+      <div class="popup-header">
+        <h2>🐱 CHOOSE YOUR CHARACTER</h2>
+        <button class="close-popup" onclick="closePopup('avatarPopup')">×</button>
+      </div>
+      <p class="popup-description">Choose a character, then tap inside the room.</p>
+      <div class="decorations" id="characters"></div>
+    </div>
   </div>
 
-</section>
-
-<!-- QUIZ -->
-
-<section class="panel" id="quizPanel">
-
-  <div class="game-top">
-    <strong id="questionNumber">Question 1</strong>
-    <strong id="score">Correct: 0</strong>
+  <div class="game-popup" id="chestPopup">
+    <div class="popup-content">
+      <div class="popup-header">
+        <h2>🎁 MY TREASURE CHEST</h2>
+        <button class="close-popup" onclick="closePopup('chestPopup')">×</button>
+      </div>
+      <p class="popup-description">Choose an item, then tap inside the room to place it.</p>
+      <div class="decorations" id="decorations"></div>
+      <div class="reset-buttons">
+        <button class="reset-room-btn" onclick="resetRoom()">🏠 RESET ROOMS</button>
+        <button class="reset-all-btn" onclick="resetEverything()">🔄 RESET EVERYTHING</button>
+      </div>
+    </div>
   </div>
 
-  <div class="progress">
-    <div id="bar"></div>
+  <div class="game-popup" id="bookPopup">
+    <div class="popup-content">
+      <div class="popup-header">
+        <h2>📖 ENGLISH CHALLENGE</h2>
+        <button class="close-popup" onclick="closePopup('bookPopup')">×</button>
+      </div>
+      <section id="quizPanel">
+        <div class="game-top">
+          <strong id="questionNumber">Question 1</strong>
+          <strong id="score">Correct: 0</strong>
+        </div>
+        <div class="progress"><div id="bar"></div></div>
+        <div id="questionText">Listen and choose the correct picture!</div>
+        <button class="listen" onclick="playAudio()">🔊 LISTEN AGAIN</button>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="next" id="nextBtn" onclick="nextQuestion()" disabled>NEXT QUESTION ➜</button>
+        <p class="small">Choose the correct picture. You can try again!</p>
+      </section>
+      <section class="finish" id="finishPanel">
+        <h2>🎉 WELL DONE! 🎉</h2>
+        <p>You finished all the words!</p>
+        <div style="font-size:42px">🏆 ⭐ 🏆</div>
+        <p id="finalScore"></p>
+        <button class="again" onclick="restartGame()">PLAY AGAIN</button>
+      </section>
+    </div>
   </div>
+</main>
+</div>
 
-  <div id="questionText">
-    Listen and choose the correct picture!
-  </div>
 
-  <button class="listen" onclick="playAudio()">
-    🔊 LISTEN AGAIN
-  </button>
-
-  <div class="answers" id="answers"></div>
-
-  <div class="feedback" id="feedback"></div>
-
-  <button class="next" id="nextBtn"
-    onclick="nextQuestion()" disabled>
-    NEXT QUESTION ➜
-  </button>
-
-  <p class="small">
-    Choose the correct picture.
-    You can try again if you choose the wrong one!
-  </p>
-
-</section>
-
-<!-- FINISH -->
-
-<section class="panel finish" id="finishPanel">
-
-  <h2>🎉 WELL DONE! 🎉</h2>
-
-  <p>You finished all the words!</p>
-
-  <div style="font-size:48px">🏆 ⭐ 🏆</div>
-
-  <p id="finalScore"></p>
-
-  <button class="again" onclick="restartGame()">
-    PLAY AGAIN
-  </button>
-
-</section>
 
 </div>
 
 <script>
+// =================================
+// POPUP
+// =================================
+function openPopup(id){
+  document.querySelectorAll(".game-popup").forEach(p=>p.classList.remove("open"));
+  document.getElementById(id).classList.add("open");
+
+  if(id === "bookPopup"){
+    if(current >= questions.length){
+      document.getElementById("quizPanel").style.display = "none";
+      document.getElementById("finishPanel").style.display = "block";
+    }else{
+      document.getElementById("quizPanel").style.display = "block";
+      document.getElementById("finishPanel").style.display = "none";
+      if(!currentWord)showQuestion();
+      else if(!answered)playAudio();
+    }
+  }
+}
+function closePopup(id){
+  document.getElementById(id).classList.remove("open");
+  audioPlayer.pause();
+}
 
 // =================================
 // VOCABULARY
-// Thêm từ mới vào danh sách này
 // =================================
-
 const words = [
-
   {word:"plus",image:"img/plus.png",audio:"audio/plus.mp3",emoji:"➕"},
   {word:"minus",image:"img/minus.png",audio:"audio/minus.mp3",emoji:"➖"},
   {word:"times",image:"img/times.png",audio:"audio/times.mp3",emoji:"✖️"},
-
   {word:"paint",image:"img/paint.png",audio:"audio/paint.mp3",emoji:"🎨"},
   {word:"paper",image:"img/paper.png",audio:"audio/paper.mp3",emoji:"📄"},
   {word:"chalk",image:"img/chalk.png",audio:"audio/chalk.mp3",emoji:"🖍️"},
   {word:"glue",image:"img/glue.png",audio:"audio/glue.mp3",emoji:"🧴"},
   {word:"tape",image:"img/tape.png",audio:"audio/tape.mp3",emoji:"🩹"},
   {word:"yarn",image:"img/yarn.png",audio:"audio/yarn.mp3",emoji:"🧶"},
-
   {word:"circle",image:"img/circle.png",audio:"audio/circle.mp3",emoji:"⚪"},
   {word:"square",image:"img/square.png",audio:"audio/square.mp3",emoji:"🟦"},
   {word:"triangle",image:"img/triangle.png",audio:"audio/triangle.mp3",emoji:"🔺"},
   {word:"rectangle",image:"img/rectangle.png",audio:"audio/rectangle.mp3",emoji:"▭"},
-
   {word:"listen",image:"img/listen.png",audio:"audio/listen.mp3",emoji:"👂"},
   {word:"point",image:"img/point.png",audio:"audio/point.mp3",emoji:"👆"},
   {word:"count",image:"img/count.png",audio:"audio/count.mp3",emoji:"🔢"},
   {word:"talk",image:"img/talk.png",audio:"audio/talk.mp3",emoji:"🗣️"},
   {word:"ask",image:"img/ask.png",audio:"audio/ask.mp3",emoji:"❓"},
   {word:"answer",image:"img/answer.png",audio:"audio/answer.mp3",emoji:"💬"},
-
   {word:"leaf",image:"img/leaf.png",audio:"audio/leaf.mp3",emoji:"🍃"},
   {word:"lemons",image:"img/lemons.png",audio:"audio/lemons.mp3",emoji:"🍋"},
   {word:"lake",image:"img/lake.png",audio:"audio/lake.mp3",emoji:"🏞️"},
-
   {word:"head",image:"img/head.png",audio:"audio/head.mp3",emoji:"🙂"},
   {word:"hair",image:"img/hair.png",audio:"audio/hair.mp3",emoji:"💇"},
   {word:"hand",image:"img/hand.png",audio:"audio/hand.mp3",emoji:"✋"},
@@ -709,7 +497,6 @@ const words = [
   {word:"turtle",image:"img/turtle.png",audio:"audio/turtle.mp3",emoji:"🐢"},
   {word:"tiger",image:"img/tiger.png",audio:"audio/tiger.mp3",emoji:"🐯"},
   {word:"noodle",image:"img/noodle.png",audio:"audio/noodle.mp3",emoji:"🍜"},
-
   {word:"one",image:"img/one.png",audio:"audio/one.mp3",emoji:"1️⃣"},
   {word:"two",image:"img/two.png",audio:"audio/two.mp3",emoji:"2️⃣"},
   {word:"three",image:"img/three.png",audio:"audio/three.mp3",emoji:"3️⃣"},
@@ -720,11 +507,9 @@ const words = [
   {word:"eight",image:"img/eight.png",audio:"audio/eight.mp3",emoji:"8️⃣"},
   {word:"nine",image:"img/nine.png",audio:"audio/nine.mp3",emoji:"9️⃣"},
   {word:"ten",image:"img/ten.png",audio:"audio/ten.mp3",emoji:"🔟"},
-
   {word:"window",image:"img/window.png",audio:"audio/window.mp3",emoji:"🪟"},
   {word:"wash",image:"img/washing.png",audio:"audio/washing.mp3",emoji:"🧼"},
   {word:"water",image:"img/water.png",audio:"audio/water.mp3",emoji:"💧"},
-
   {word:"notebook",image:"img/notebook.png",audio:"audio/notebook.mp3",emoji:"📓"},
   {word:"pencil case",image:"img/pencil_case.png",audio:"audio/pencil_case.mp3",emoji:"🖊️"},
   {word:"eraser",image:"img/eraser.png",audio:"audio/eraser.mp3",emoji:"🧽"},
@@ -732,22 +517,14 @@ const words = [
   {word:"ruler",image:"img/ruler.png",audio:"audio/ruler.mp3",emoji:"📏"},
   {word:"pen",image:"img/pen.png",audio:"audio/pen.mp3",emoji:"🖊️"},
   {word:"backpack",image:"img/backpack.png",audio:"audio/backpack.mp3",emoji:"🎒"}
-
 ];
 
 // =================================
 // ROOM DATA
-// Đồ trang trí độc lập với từ vựng
 // =================================
-
 const rooms = [
-
   {
-    name:"Bedroom",
-    emoji:"🛏️",
-    unlock:0,
-    theme:"bedroom",
-
+    name:"Bedroom",emoji:"🛏️",unlock:0,theme:"bedroom",
     furniture:[
       {name:"Bed",emoji:"🛏️",image:"furniture/bed.png",unlock:1},
       {name:"Wardrobe",emoji:"🚪",image:"furniture/wardrobe.png",unlock:3},
@@ -761,13 +538,8 @@ const rooms = [
       {name:"Toy Box",emoji:"🧸",image:"",unlock:19}
     ]
   },
-
   {
-    name:"Study Room",
-    emoji:"📚",
-    unlock:20,
-    theme:"study",
-
+    name:"Study Room",emoji:"📚",unlock:20,theme:"study",
     furniture:[
       {name:"Desk",emoji:"🪑",image:"furniture/desk.png",unlock:20},
       {name:"Chair",emoji:"💺",image:"furniture/chair.png",unlock:22},
@@ -781,13 +553,8 @@ const rooms = [
       {name:"Plant Pot",emoji:"🪴",image:"",unlock:38}
     ]
   },
-
   {
-    name:"Playroom",
-    emoji:"🎠",
-    unlock:39,
-    theme:"playroom",
-
+    name:"Playroom",emoji:"🎠",unlock:39,theme:"playroom",
     furniture:[
       {name:"Slide",emoji:"🛝",image:"furniture/slide.png",unlock:39},
       {name:"Toy Car",emoji:"🚗",image:"furniture/toy_car.png",unlock:41},
@@ -801,346 +568,316 @@ const rooms = [
       {name:"Swing",emoji:"🎠",image:"",unlock:57}
     ]
   }
-
 ];
 
 // =================================
 // GAME VARIABLES
 // =================================
+let questions=[];
+let current=0;
+let currentWord=null;
+let answered=false;
+let correctCount=0;
+let stars=Number(localStorage.getItem("dreamRoomStars")||0);
+let currentRoom=0;
+let selectedInventory=null;
+let selectedObjectId=null;
+let audioPlayer=new Audio();
+let activePointers=new Map();
+let dragState=null;
+let pinchState=null;
+let objectCounter=1;
 
-let questions = [];
-let current = 0;
-let currentWord = null;
-let answered = false;
-let correctCount = 0;
-
-let stars = Number(localStorage.getItem("dreamRoomStars") || 0);
-let currentRoom = 0;
-let selectedInventory = null;
-let selectedObjectId = null;
-let audioPlayer = new Audio();
-let activePointers = new Map();
-let dragState = null;
-let pinchState = null;
-let objectCounter = 1;
-const MAX_FURNITURE_PER_ROOM = 10;
-
-const characters = [
+const characters=[
   {id:"ginger",name:"Ginger",image:"img/ginger.png",emoji:"🐱"},
+  {id:"tom",name:"Tom",image:"img/tom.png",emoji:"🐱"},
+  {id:"hank",name:"Hank",image:"img/hank.png",emoji:"🐶"},
+  {id:"ben",name:"Ben",image:"img/ben.png",emoji:"🐶"},
+  {id:"becca",name:"Becca",image:"img/becca.png",emoji:"🐰"},
   {id:"angela",name:"Angela",image:"img/angela.png",emoji:"🐱"}
 ];
 
 function makeObjectId(){
-  return "room-object-" + Date.now() + "-" + (objectCounter++);
+  return "room-object-"+Date.now()+"-"+(objectCounter++);
 }
 
-// Read existing furniture placements and upgrade them to the new format.
-// Existing furniture positions are retained; size defaults to 1.
+// =================================
+// LOAD / SAVE OBJECTS
+// =================================
 function loadPlacedItems(){
-  let saved = {};
+  let saved={};
   try{
-    saved = JSON.parse(localStorage.getItem("dreamRoomFreePlaced") || "{}") || {};
-  }catch(error){
-    saved = {};
-  }
+    saved=JSON.parse(localStorage.getItem("dreamRoomFreePlaced")||"{}")||{};
+  }catch(error){saved={}}
 
-  const upgraded = {};
-  rooms.forEach((room, roomIndex)=>{
-    const entries = Array.isArray(saved[roomIndex]) ? saved[roomIndex] : [];
-    upgraded[roomIndex] = entries.map(record=>{
-      if(!record) return null;
-
-      const common = {
-        id: record.id || makeObjectId(),
-        x: Number.isFinite(Number(record.x)) ? Number(record.x) : 50,
-        y: Number.isFinite(Number(record.y)) ? Number(record.y) : 65,
-        scale: Number.isFinite(Number(record.scale)) ? Number(record.scale) : 1
+  const upgraded={};
+  rooms.forEach((room,roomIndex)=>{
+    const entries=Array.isArray(saved[roomIndex])?saved[roomIndex]:[];
+    upgraded[roomIndex]=entries.map(record=>{
+      if(!record)return null;
+      const common={
+        id:record.id||makeObjectId(),
+        x:Number.isFinite(Number(record.x))?Number(record.x):50,
+        y:Number.isFinite(Number(record.y))?Number(record.y):65,
+        scale:Number.isFinite(Number(record.scale))?Number(record.scale):1
       };
 
-      // Keep Ginger and Angela when the page is reopened.
-      if(record.type === "character" &&
-         ["ginger","angela"].includes(record.characterId)){
+      if(record.type==="character" &&
+         characters.some(c=>c.id===record.characterId)){
         return {...common,type:"character",characterId:record.characterId};
       }
 
-      // Upgrade previous furniture-only save data.
-      const index = Number(record.index);
-      if(!Number.isInteger(index) || !room.furniture[index]) return null;
-      return {...common,type:"furniture",roomIndex,index};
+      const index=Number(record.index);
+      const furnitureRoom=Number.isInteger(Number(record.roomIndex))
+        ? Number(record.roomIndex):roomIndex;
+
+      if(!rooms[furnitureRoom] ||
+         !Number.isInteger(index) ||
+         !rooms[furnitureRoom].furniture[index])return null;
+
+      return {...common,type:"furniture",roomIndex:furnitureRoom,index};
     }).filter(Boolean);
   });
   return upgraded;
 }
 
-let placed = loadPlacedItems();
+let placed=loadPlacedItems();
 
 function savePlacedItems(){
   localStorage.setItem("dreamRoomFreePlaced",JSON.stringify(placed));
 }
-
 function roomObjects(){
-  if(!Array.isArray(placed[currentRoom])) placed[currentRoom] = [];
+  if(!Array.isArray(placed[currentRoom]))placed[currentRoom]=[];
   return placed[currentRoom];
 }
-
-// Each room can contain up to 10 furniture items. Characters are separate.
 function furnitureCountInCurrentRoom(){
-  return roomObjects().filter(obj=>obj.type === "furniture").length;
+  return roomObjects().filter(obj=>obj.type==="furniture").length;
 }
 
 // =================================
-// SHUFFLE / QUIZ
+// QUIZ
 // =================================
-
 function shuffle(array){
-  const a = [...array];
+  const a=[...array];
   for(let i=a.length-1;i>0;i--){
-    const j = Math.floor(Math.random()*(i+1));
-    [a[i],a[j]] = [a[j],a[i]];
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
   }
   return a;
 }
+function createQuestions(){questions=shuffle(words)}
 
-function createQuestions(){
-  questions = shuffle(words);
-}
-
-function showQuestion(){
-  if(current >= questions.length){
+function showQuestion(autoPlay=true){
+  if(current>=questions.length){
     finishGame();
     return;
   }
 
-  currentWord = questions[current];
-  answered = false;
+  currentWord=questions[current];
+  answered=false;
 
-  document.getElementById("questionNumber").textContent =
+  document.getElementById("questionNumber").textContent=
     `Question ${current+1} / ${questions.length}`;
-  document.getElementById("bar").style.width =
+  document.getElementById("bar").style.width=
     `${current/questions.length*100}%`;
-  document.getElementById("feedback").textContent = "";
-  document.getElementById("nextBtn").disabled = true;
-  document.getElementById("questionText").textContent =
+  document.getElementById("feedback").textContent="";
+  document.getElementById("nextBtn").disabled=true;
+  document.getElementById("questionText").textContent=
     "Listen and choose the correct picture!";
 
-  const options = shuffle([
+  const options=shuffle([
     currentWord,
     ...shuffle(words.filter(w=>w.word!==currentWord.word)).slice(0,3)
   ]);
 
-  const answerArea = document.getElementById("answers");
-  answerArea.innerHTML = "";
+  const answerArea=document.getElementById("answers");
+  answerArea.innerHTML="";
 
   options.forEach(item=>{
-    const button = document.createElement("button");
-    button.className = "answer";
-    button.innerHTML = `
+    const button=document.createElement("button");
+    button.className="answer";
+    button.innerHTML=`
       <img src="${item.image}" alt=""
-        onerror="this.style.display='none';
-        this.nextElementSibling.style.display='flex'">
-      <div class="fallback">${item.emoji || "❓"}</div>
+        onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="fallback">${item.emoji||"❓"}</div>
       <div class="word">${item.word}</div>
     `;
-    button.onclick = ()=>checkAnswer(button,item);
+    button.onclick=()=>checkAnswer(button,item);
     answerArea.appendChild(button);
   });
 
-  document.getElementById("score").textContent =
-    `Correct: ${correctCount}`;
+  document.getElementById("score").textContent=`Correct: ${correctCount}`;
 
-  setTimeout(playAudio,450);
+  if(autoPlay)setTimeout(()=>{
+    if(document.getElementById("bookPopup").classList.contains("open"))playAudio();
+  },350);
 }
 
 function playAudio(){
   if(!currentWord)return;
   audioPlayer.pause();
-  audioPlayer.currentTime = 0;
-  audioPlayer.src = currentWord.audio;
+  audioPlayer.currentTime=0;
+  audioPlayer.src=currentWord.audio;
   audioPlayer.play().catch(()=>{
-    document.getElementById("feedback").textContent =
+    document.getElementById("feedback").textContent=
       "Audio could not play. Please check the MP3 file.";
   });
 }
 
 function checkAnswer(button,item){
-  if(answered || button.disabled)return;
+  if(answered||button.disabled)return;
 
-  if(item.word === currentWord.word){
-    answered = true;
+  if(item.word===currentWord.word){
+    answered=true;
     correctCount++;
     stars++;
     localStorage.setItem("dreamRoomStars",stars);
 
     button.classList.add("correct");
-    button.querySelector(".word").style.display = "block";
-    document.querySelectorAll(".answer").forEach(b=>b.disabled = true);
+    button.querySelector(".word").style.display="block";
+    document.querySelectorAll(".answer").forEach(b=>b.disabled=true);
 
-    document.getElementById("feedback").textContent =
-      "👍 CORRECT! WELL DONE! ⭐";
-    document.getElementById("nextBtn").disabled = false;
-    document.getElementById("score").textContent =
-      `Correct: ${correctCount}`;
+    document.getElementById("feedback").textContent="👍 CORRECT! WELL DONE! ⭐";
+    document.getElementById("nextBtn").disabled=false;
+    document.getElementById("score").textContent=`Correct: ${correctCount}`;
 
     audioPlayer.pause();
     updateRoom();
   }else{
     button.classList.add("wrong");
-    button.disabled = true;
-    document.getElementById("feedback").textContent =
-      "❌ TRY AGAIN! YOU CAN DO IT!";
+    button.disabled=true;
+    document.getElementById("feedback").textContent="❌ TRY AGAIN! YOU CAN DO IT!";
   }
 }
 
 function nextQuestion(){
   if(!answered)return;
   current++;
-  showQuestion();
+  showQuestion(true);
 }
 
 function finishGame(){
   audioPlayer.pause();
-  document.getElementById("quizPanel").style.display = "none";
-  document.getElementById("finishPanel").style.display = "block";
-  document.getElementById("bar").style.width = "100%";
-  document.getElementById("finalScore").textContent =
+  document.getElementById("quizPanel").style.display="none";
+  document.getElementById("finishPanel").style.display="block";
+  document.getElementById("bar").style.width="100%";
+  document.getElementById("finalScore").textContent=
     `You got ${correctCount} correct answers this round and collected ${stars} stars in total!`;
 }
 
 function restartGame(){
-  current = 0;
-  correctCount = 0;
+  current=0;
+  correctCount=0;
   createQuestions();
-  document.getElementById("finishPanel").style.display = "none";
-  document.getElementById("quizPanel").style.display = "block";
-  showQuestion();
+  document.getElementById("finishPanel").style.display="none";
+  document.getElementById("quizPanel").style.display="block";
+  showQuestion(true);
 }
 
 // =================================
 // ROOMS / INVENTORY
 // =================================
-
 function renderRoomScene(){
-  const room = document.getElementById("room");
-  room.className = "room " + rooms[currentRoom].theme;
-  document.getElementById("roomTitle").textContent =
+  const room=document.getElementById("room");
+  room.className="room "+rooms[currentRoom].theme;
+  document.getElementById("roomTitle").textContent=
     `${rooms[currentRoom].emoji} ${rooms[currentRoom].name}`;
   renderPlacedItems();
 }
 
 function renderRoomTabs(){
-  const area = document.getElementById("roomTabs");
-  area.innerHTML = "";
+  const area=document.getElementById("roomTabs");
+  area.innerHTML="";
 
   rooms.forEach((room,index)=>{
-    const button = document.createElement("button");
-    button.className = "room-tab";
-    button.textContent = stars >= room.unlock
-      ? `${room.emoji} ${room.name}`
-      : `🔒 ${room.name} (${room.unlock} ⭐)`;
-    button.disabled = stars < room.unlock;
-    if(index === currentRoom) button.classList.add("active");
-    button.onclick = ()=>switchRoom(index);
+    const button=document.createElement("button");
+    button.className="room-tab";
+    button.textContent=stars>=room.unlock
+      ?`${room.emoji} ${room.name}`
+      :`🔒 ${room.name} (${room.unlock} ⭐)`;
+    button.disabled=stars<room.unlock;
+    if(index===currentRoom)button.classList.add("active");
+    button.onclick=()=>switchRoom(index);
     area.appendChild(button);
   });
 }
 
-function switchRoom(index){
-  if(stars < rooms[index].unlock)return;
-  currentRoom = index;
-  selectedInventory = null;
-  selectedObjectId = null;
-  renderRoomScene();
-  updateRoom();
-  document.getElementById("roomHint").textContent =
-    `Welcome to ${rooms[index].name}! Choose an item or character to bring into the room.`;
-}
 
 function renderDecorations(){
-  const area = document.getElementById("decorations");
-  area.innerHTML = "";
+  const area=document.getElementById("decorations");
+  area.innerHTML="";
 
-  const furnitureCount = furnitureCountInCurrentRoom();
-  const roomIsFull = furnitureCount >= MAX_FURNITURE_PER_ROOM;
-
-  const sharedItems = rooms.flatMap((room,roomIndex)=>
+  const sharedItems=rooms.flatMap((room,roomIndex)=>
     room.furniture.map((item,index)=>({item,roomIndex,index}))
   );
-  sharedItems.forEach(({item,roomIndex,index})=>{
-    const button = document.createElement("button");
-    button.className = "decor";
-    button.dataset.itemKey = `${roomIndex}-${index}`;
-    button.title = `${item.name} · ${item.unlock} ⭐`;
-    button.disabled = stars < item.unlock || roomIsFull;
-    if(roomIsFull) button.title = "This room already has 10 furniture items. Remove one to add another.";
 
-    if(stars >= item.unlock){
-      button.innerHTML = item.image ? `
+  sharedItems.forEach(({item,roomIndex,index})=>{
+    const button=document.createElement("button");
+    button.className="decor";
+    button.dataset.itemKey=`${roomIndex}-${index}`;
+    button.title=`${item.name} · ${item.unlock} ⭐`;
+    button.disabled=stars<item.unlock;
+
+    if(stars>=item.unlock){
+      button.innerHTML=item.image?`
         <img class="decor-thumb" src="${item.image}"
-          onerror="this.style.display='none';
-          this.nextElementSibling.style.display='inline'">
+          onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
         <span class="decor-fallback">${item.emoji}</span>
-      ` : `
+        <span>${item.name}</span>
+      `:`
         <span class="decor-fallback" style="display:inline">${item.emoji}</span>
+        <span>${item.name}</span>
       `;
     }else{
-      button.innerHTML = `<span class="decor-fallback" style="display:inline">🔒</span>`;
-      button.title = `${item.name} · cần ${item.unlock} sao`;
+      button.innerHTML=`<span class="decor-fallback" style="display:inline">🔒</span><span>${item.name}</span>`;
+      button.title=`${item.name} · cần ${item.unlock} sao`;
     }
 
-    button.onclick = ()=>{
-      if(stars < item.unlock)return;
-      if(furnitureCountInCurrentRoom() >= MAX_FURNITURE_PER_ROOM){
-        document.getElementById("roomHint").textContent =
-          "This room is full (10/10). Put an item back in the inventory before adding another.";
-        return;
-      }
-      selectedInventory = {type:"furniture",roomIndex,index};
-      selectedObjectId = null;
+    button.onclick=()=>{
+      if(stars<item.unlock)return;
+      selectedInventory={type:"furniture",roomIndex,index};
+      selectedObjectId=null;
       renderInventorySelection();
-      document.getElementById("roomHint").textContent =
+      closePopup("chestPopup");
+      document.getElementById("roomHint").textContent=
         `Selected ${item.name}. Tap anywhere in the room to add it.`;
     };
     area.appendChild(button);
   });
 
-  const capacity = document.createElement("div");
-  capacity.className = "room-capacity";
-  capacity.textContent = `Placed items in this room: ${furnitureCount}/${MAX_FURNITURE_PER_ROOM}`;
-  area.appendChild(capacity);
-
   renderInventorySelection();
 }
 
 function renderCharacters(){
-  const area = document.getElementById("characters");
-  area.innerHTML = "";
+  const area=document.getElementById("characters");
+  area.innerHTML="";
 
   characters.forEach(character=>{
-    const alreadyInRoom = roomObjects().some(obj=>
-      obj.type === "character" && obj.characterId === character.id
+    const alreadyInRoom=roomObjects().some(obj=>
+      obj.type==="character"&&obj.characterId===character.id
     );
 
-    const button = document.createElement("button");
-    button.className = "decor";
-    button.innerHTML = `
+    const button=document.createElement("button");
+    button.className="decor";
+    button.innerHTML=`
       <img class="decor-thumb" src="${character.image}" alt=""
-        onerror="this.style.display='none';
-        this.nextElementSibling.style.display='inline'">
+        onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
       <span class="decor-fallback">${character.emoji}</span>
-      <span>${character.name}${alreadyInRoom ? " ✓" : ""}</span>
+      <span>${character.name}${alreadyInRoom?" ✓":""}</span>
     `;
-    button.disabled = alreadyInRoom;
-    button.title = alreadyInRoom
-      ? `${character.name} is already in this room`
-      : `Bring ${character.name} into the room`;
+    button.disabled=alreadyInRoom;
+    button.title=alreadyInRoom
+      ?`${character.name} is already in this room`
+      :`Bring ${character.name} into the room`;
 
-    button.onclick = ()=>{
+    button.onclick=()=>{
       if(alreadyInRoom)return;
-      selectedInventory = {type:"character",characterId:character.id};
-      selectedObjectId = null;
+      selectedInventory={type:"character",characterId:character.id};
+      selectedObjectId=null;
       renderInventorySelection();
-      document.getElementById("roomHint").textContent =
-        `Selected ${character.name}. Tap anywhere in the room to bring ${character.name} in.`;
+      closePopup("avatarPopup");
+      document.getElementById("roomHint").textContent=
+        `Selected ${character.name}. Tap inside the room to bring ${character.name} in.`;
     };
     area.appendChild(button);
   });
@@ -1154,22 +891,23 @@ function renderInventorySelection(){
   });
   if(!selectedInventory)return;
 
-  const allButtons = [
+  const allButtons=[
     ...document.querySelectorAll("#characters .decor"),
     ...document.querySelectorAll("#decorations .decor")
   ];
-  const targetName = selectedInventory.type === "character"
-    ? characters.find(c=>c.id===selectedInventory.characterId)?.name
-    : null;
 
-  const button = selectedInventory.type === "furniture"
-    ? allButtons.find(b=>b.dataset.itemKey === `${selectedInventory.roomIndex}-${selectedInventory.index}`)
-    : allButtons.find(b=>b.textContent.includes(targetName || "\u0000"));
+  const targetName=selectedInventory.type==="character"
+    ?characters.find(c=>c.id===selectedInventory.characterId)?.name:null;
+
+  const button=selectedInventory.type==="furniture"
+    ?allButtons.find(b=>b.dataset.itemKey===`${selectedInventory.roomIndex}-${selectedInventory.index}`)
+    :allButtons.find(b=>b.textContent.includes(targetName||"\u0000"));
+
   if(button)button.classList.add("selected-inventory");
 }
 
 function updateRoom(){
-  document.getElementById("starCount").textContent = stars;
+  document.getElementById("starCount").textContent=stars;
   renderRoomTabs();
   renderCharacters();
   renderDecorations();
@@ -1180,9 +918,8 @@ function updateRoom(){
 // =================================
 // PLACE / DRAW OBJECTS
 // =================================
-
 function getRoomPosition(clientX,clientY){
-  const rect = document.getElementById("room").getBoundingClientRect();
+  const rect=document.getElementById("room").getBoundingClientRect();
   return {
     x:Math.max(3,Math.min(97,((clientX-rect.left)/rect.width)*100)),
     y:Math.max(5,Math.min(95,((clientY-rect.top)/rect.height)*100))
@@ -1190,53 +927,53 @@ function getRoomPosition(clientX,clientY){
 }
 
 function getObjectInfo(record){
-  if(record.type === "character"){
-    return characters.find(c=>c.id === record.characterId);
+  if(record.type==="character"){
+    return characters.find(c=>c.id===record.characterId);
   }
-  return rooms[record.roomIndex ?? currentRoom].furniture[record.index];
+  return rooms[record.roomIndex??currentRoom].furniture[record.index];
 }
 
 function createPlacedItem(record){
-  const info = getObjectInfo(record);
+  const info=getObjectInfo(record);
   if(!info)return null;
 
-  const element = document.createElement("div");
-  element.className = "placed-item" +
-    (record.type === "character" ? " character-item" : "");
-  element.dataset.objectId = record.id;
-  element.style.left = record.x + "%";
-  element.style.top = record.y + "%";
-  element.style.setProperty("--item-scale",record.scale || 1);
-  if(record.id === selectedObjectId)element.classList.add("selected");
+  const element=document.createElement("div");
+  element.className="placed-item"+(record.type==="character"?" character-item":"");
+  element.dataset.objectId=record.id;
+  element.style.left=record.x+"%";
+  element.style.top=record.y+"%";
+  element.style.setProperty("--item-scale",record.scale||1);
+  if(record.id===selectedObjectId)element.classList.add("selected");
 
-  const visual = document.createElement("div");
-  visual.className = "object-visual";
+  const visual=document.createElement("div");
+  visual.className="object-visual";
 
-  const fallback = document.createElement("span");
-  fallback.className = "item-fallback";
-  fallback.textContent = info.emoji;
+  const fallback=document.createElement("span");
+  fallback.className="item-fallback";
+  fallback.textContent=info.emoji;
 
   if(info.image){
-    const img = document.createElement("img");
-    img.src = info.image;
-    img.alt = info.name;
-    img.draggable = false;
-    fallback.style.display = "none";
-    img.onerror = ()=>{
-      img.style.display = "none";
-      fallback.style.display = "block";
+    const img=document.createElement("img");
+    img.src=info.image;
+    img.alt=info.name;
+    img.draggable=false;
+    fallback.style.display="none";
+    img.onerror=()=>{
+      img.style.display="none";
+      fallback.style.display="block";
     };
     visual.appendChild(img);
   }
+
   visual.appendChild(fallback);
   element.appendChild(visual);
-  element.title = info.name;
+  element.title=info.name;
   document.getElementById("room").appendChild(element);
   return element;
 }
 
 function renderPlacedItems(){
-  const room = document.getElementById("room");
+  const room=document.getElementById("room");
   room.querySelectorAll(".placed-item").forEach(el=>el.remove());
   roomObjects().forEach(record=>createPlacedItem(record));
   updateSelectionTools();
@@ -1245,109 +982,99 @@ function renderPlacedItems(){
 function placeSelectedObject(clientX,clientY){
   if(!selectedInventory)return;
 
-  if(selectedInventory.type === "furniture" &&
-     furnitureCountInCurrentRoom() >= MAX_FURNITURE_PER_ROOM){
-    selectedInventory = null;
-    renderInventorySelection();
-    document.getElementById("roomHint").textContent =
-      "This room is full (10/10). Put an item back in the inventory before adding another.";
-    return;
-  }
-
-  const pos = getRoomPosition(clientX,clientY);
+  const pos=getRoomPosition(clientX,clientY);
   let record;
 
-  if(selectedInventory.type === "character"){
-    const character = characters.find(c=>c.id === selectedInventory.characterId);
+  if(selectedInventory.type==="character"){
+    const character=characters.find(c=>c.id===selectedInventory.characterId);
     if(!character)return;
 
-    const alreadyThere = roomObjects().some(obj=>
-      obj.type === "character" && obj.characterId === character.id
+    const alreadyThere=roomObjects().some(obj=>
+      obj.type==="character"&&obj.characterId===character.id
     );
     if(alreadyThere)return;
 
-    record = {
-      id:makeObjectId(),
-      type:"character",
-      characterId:character.id,
-      x:pos.x,y:pos.y,scale:1
+    record={
+      id:makeObjectId(),type:"character",
+      characterId:character.id,x:pos.x,y:pos.y,scale:1
     };
   }else{
-    const index = selectedInventory.index;
-    const roomIndex = selectedInventory.roomIndex;
-    const furniture = rooms[roomIndex]?.furniture[index];
-    if(!furniture || stars < furniture.unlock)return;
+    const index=selectedInventory.index;
+    const roomIndex=selectedInventory.roomIndex;
+    const furniture=rooms[roomIndex]?.furniture[index];
+    if(!furniture||stars<furniture.unlock)return;
 
-    record = {
-      id:makeObjectId(),
-      type:"furniture",
-      roomIndex,
-      index,
-      x:pos.x,y:pos.y,scale:1
+    record={
+      id:makeObjectId(),type:"furniture",
+      roomIndex,index,x:pos.x,y:pos.y,scale:1
     };
   }
 
   roomObjects().push(record);
-  selectedObjectId = record.id;
-  selectedInventory = null;
+  selectedObjectId=record.id;
+  selectedInventory=null;
   savePlacedItems();
   renderPlacedItems();
   renderCharacters();
   renderDecorations();
   updateSelectionTools();
 
-  const info = getObjectInfo(record);
-  document.getElementById("roomHint").textContent =
-    `${info.name} is in the room! Drag to move, use + / − or pinch to resize.`;
+  const info=getObjectInfo(record);
+  document.getElementById("roomHint").textContent=
+    `${info.name} is in the room! Drag to move or use + / − to resize.`;
 }
 
 // =================================
 // SELECT / MOVE / RESIZE / STASH
 // =================================
-
 function selectObject(id){
-  selectedObjectId = id;
-  selectedInventory = null;
+  selectedObjectId=id;
+  selectedInventory=null;
   document.querySelectorAll(".placed-item").forEach(el=>{
-    el.classList.toggle("selected",el.dataset.objectId === id);
+    el.classList.toggle("selected",el.dataset.objectId===id);
   });
   updateSelectionTools();
 }
 
 function selectedRecord(){
-  return roomObjects().find(obj=>obj.id === selectedObjectId) || null;
+  return roomObjects().find(obj=>obj.id===selectedObjectId)||null;
 }
 
 function updateSelectionTools(){
-  const record = selectedRecord();
-  const label = document.getElementById("selectedLabel");
+  const record=selectedRecord();
+  const label=document.getElementById("selectedLabel");
   if(!label)return;
 
   if(!record){
-    label.textContent = "Select an item in the room to edit its size or put it away.";
+    label.textContent="Select an item in the room to edit it.";
     return;
   }
-  const info = getObjectInfo(record);
-  label.textContent = `${info ? info.name : "Object"} · Size: ${Math.round((record.scale || 1)*100)}%`;
+  const info=getObjectInfo(record);
+  label.textContent=`${info?info.name:"Object"} · Size: ${Math.round((record.scale||1)*100)}%`;
 }
 
 function changeSelectedScale(amount){
-  const record = selectedRecord();
+  const record=selectedRecord();
   if(!record)return;
 
-  record.scale = Math.max(0.35,Math.min(2.8,Math.round(((record.scale || 1)+amount)*100)/100));
-  const element = document.querySelector(`.placed-item[data-object-id="${record.id}"]`);
+  record.scale=Math.max(0.35,Math.min(2.8,
+    Math.round(((record.scale||1)+amount)*100)/100
+  ));
+  const element=document.querySelector(
+    `.placed-item[data-object-id="${record.id}"]`
+  );
   if(element)element.style.setProperty("--item-scale",record.scale);
-
   savePlacedItems();
   updateSelectionTools();
 }
 
 function resetSelectedScale(){
-  const record = selectedRecord();
+  const record=selectedRecord();
   if(!record)return;
-  record.scale = 1;
-  const element = document.querySelector(`.placed-item[data-object-id="${record.id}"]`);
+  record.scale=1;
+  const element=document.querySelector(
+    `.placed-item[data-object-id="${record.id}"]`
+  );
   if(element)element.style.setProperty("--item-scale",1);
   savePlacedItems();
   updateSelectionTools();
@@ -1355,38 +1082,34 @@ function resetSelectedScale(){
 
 function stashSelected(){
   if(!selectedObjectId)return;
-  placed[currentRoom] = roomObjects().filter(obj=>obj.id !== selectedObjectId);
-  selectedObjectId = null;
+  placed[currentRoom]=roomObjects().filter(obj=>obj.id!==selectedObjectId);
+  selectedObjectId=null;
   savePlacedItems();
   renderPlacedItems();
   renderCharacters();
   renderDecorations();
-  document.getElementById("roomHint").textContent =
-    "The item has been put back in the inventory. You can bring it out again anytime!";
+  document.getElementById("roomHint").textContent=
+    "The item has been put back in the inventory!";
 }
 
 // =================================
 // POINTER DRAG + TWO-FINGER PINCH
 // =================================
-
 function distanceBetween(a,b){
   return Math.hypot(a.x-b.x,a.y-b.y);
 }
 
 function handleRoomPointerDown(event){
-  const room = document.getElementById("room");
-  const hitElement = event.target.closest(".placed-item");
-  const isTouch = event.pointerType === "touch";
-  let objectId = hitElement ? hitElement.dataset.objectId : null;
+  const room=document.getElementById("room");
+  const hitElement=event.target.closest(".placed-item");
+  const isTouch=event.pointerType==="touch";
+  let objectId=hitElement?hitElement.dataset.objectId:null;
 
-  // If a finger is already dragging an item, allow the second finger to
-  // join that same item even when it lands just outside a small furniture
-  // hit-box. This is especially important for furniture on phone screens.
-  if(isTouch && !objectId){
-    const activeTouchPointers = [...activePointers.values()]
-      .filter(p=>p.pointerType === "touch");
-    if(activeTouchPointers.length === 1){
-      objectId = activeTouchPointers[0].objectId;
+  if(isTouch&&!objectId){
+    const activeTouchPointers=[...activePointers.values()]
+      .filter(p=>p.pointerType==="touch");
+    if(activeTouchPointers.length===1){
+      objectId=activeTouchPointers[0].objectId;
     }
   }
 
@@ -1395,46 +1118,37 @@ function handleRoomPointerDown(event){
     selectObject(objectId);
 
     activePointers.set(event.pointerId,{
-      x:event.clientX,
-      y:event.clientY,
-      pointerType:event.pointerType,
-      objectId
+      x:event.clientX,y:event.clientY,
+      pointerType:event.pointerType,objectId
     });
 
-    const pointersForObject = [...activePointers.values()]
-      .filter(p=>p.objectId === objectId && p.pointerType === "touch");
+    const pointersForObject=[...activePointers.values()]
+      .filter(p=>p.objectId===objectId&&p.pointerType==="touch");
 
-    if(pointersForObject.length >= 2){
-      const record = roomObjects().find(obj=>obj.id === objectId);
-      pinchState = {
+    if(pointersForObject.length>=2){
+      const record=roomObjects().find(obj=>obj.id===objectId);
+      pinchState={
         objectId,
         startDistance:Math.max(1,distanceBetween(pointersForObject[0],pointersForObject[1])),
-        startScale:record ? (record.scale || 1) : 1
+        startScale:record?(record.scale||1):1
       };
-      dragState = null;
+      dragState=null;
     }else{
-      dragState = {
-        objectId,
-        pointerId:event.pointerId
-      };
-      pinchState = null;
+      dragState={objectId,pointerId:event.pointerId};
+      pinchState=null;
     }
 
-    // Capture on the room rather than the small furniture element so both
-    // fingers continue to be tracked while moving across the room.
-    try{room.setPointerCapture(event.pointerId);}catch(error){}
+    try{room.setPointerCapture(event.pointerId)}catch(error){}
     return;
   }
 
-  // A second finger touching empty room space can join the current item
-  // above; otherwise this is the normal placement/background behaviour.
   if(selectedInventory){
     placeSelectedObject(event.clientX,event.clientY);
     return;
   }
 
-  if(!isTouch || activePointers.size === 0){
-    selectedObjectId = null;
+  if(!isTouch||activePointers.size===0){
+    selectedObjectId=null;
     document.querySelectorAll(".placed-item").forEach(el=>el.classList.remove("selected"));
     updateSelectionTools();
   }
@@ -1443,23 +1157,23 @@ function handleRoomPointerDown(event){
 function handlePointerMove(event){
   if(!activePointers.has(event.pointerId))return;
 
-  const pointer = activePointers.get(event.pointerId);
-  pointer.x = event.clientX;
-  pointer.y = event.clientY;
+  const pointer=activePointers.get(event.pointerId);
+  pointer.x=event.clientX;
+  pointer.y=event.clientY;
 
-  const record = roomObjects().find(obj=>obj.id === pointer.objectId);
+  const record=roomObjects().find(obj=>obj.id===pointer.objectId);
   if(!record)return;
 
-  if(pinchState && pinchState.objectId === pointer.objectId){
-    const points = [...activePointers.values()]
-      .filter(p=>p.objectId === pointer.objectId && p.pointerType === "touch");
+  if(pinchState&&pinchState.objectId===pointer.objectId){
+    const points=[...activePointers.values()]
+      .filter(p=>p.objectId===pointer.objectId&&p.pointerType==="touch");
 
-    if(points.length >= 2){
-      const ratio = distanceBetween(points[0],points[1]) / pinchState.startDistance;
-      record.scale = Math.max(0.35,Math.min(2.8,
+    if(points.length>=2){
+      const ratio=distanceBetween(points[0],points[1])/pinchState.startDistance;
+      record.scale=Math.max(0.35,Math.min(2.8,
         Math.round(pinchState.startScale*ratio*100)/100
       ));
-      const element = document.querySelector(
+      const element=document.querySelector(
         `.placed-item[data-object-id="${record.id}"]`
       );
       if(element)element.style.setProperty("--item-scale",record.scale);
@@ -1469,17 +1183,17 @@ function handlePointerMove(event){
     }
   }
 
-  if(dragState && dragState.pointerId === event.pointerId){
-    const pos = getRoomPosition(event.clientX,event.clientY);
-    record.x = pos.x;
-    record.y = pos.y;
+  if(dragState&&dragState.pointerId===event.pointerId){
+    const pos=getRoomPosition(event.clientX,event.clientY);
+    record.x=pos.x;
+    record.y=pos.y;
 
-    const element = document.querySelector(
+    const element=document.querySelector(
       `.placed-item[data-object-id="${record.id}"]`
     );
     if(element){
-      element.style.left = pos.x + "%";
-      element.style.top = pos.y + "%";
+      element.style.left=pos.x+"%";
+      element.style.top=pos.y+"%";
     }
     event.preventDefault();
   }
@@ -1488,33 +1202,30 @@ function handlePointerMove(event){
 function handlePointerUp(event){
   if(!activePointers.has(event.pointerId))return;
 
-  const ended = activePointers.get(event.pointerId);
+  const ended=activePointers.get(event.pointerId);
   activePointers.delete(event.pointerId);
 
-  const remaining = [...activePointers.values()]
-    .filter(p=>p.objectId === ended.objectId && p.pointerType === "touch");
+  const remaining=[...activePointers.values()]
+    .filter(p=>p.objectId===ended.objectId&&p.pointerType==="touch");
 
-  if(pinchState && pinchState.objectId === ended.objectId){
-    pinchState = null;
-    if(remaining.length === 1){
-      const remainingEntry = [...activePointers.entries()]
-        .find(([id,p])=>p.objectId === ended.objectId && p.pointerType === "touch");
+  if(pinchState&&pinchState.objectId===ended.objectId){
+    pinchState=null;
+    if(remaining.length===1){
+      const remainingEntry=[...activePointers.entries()]
+        .find(([id,p])=>p.objectId===ended.objectId&&p.pointerType==="touch");
       if(remainingEntry){
-        dragState = {
-          objectId:ended.objectId,
-          pointerId:remainingEntry[0]
-        };
+        dragState={objectId:ended.objectId,pointerId:remainingEntry[0]};
       }
     }else{
-      dragState = null;
+      dragState=null;
     }
-  }else if(dragState && dragState.pointerId === event.pointerId){
-    dragState = null;
+  }else if(dragState&&dragState.pointerId===event.pointerId){
+    dragState=null;
   }
 
-  if(activePointers.size === 0){
-    pinchState = null;
-    dragState = null;
+  if(activePointers.size===0){
+    pinchState=null;
+    dragState=null;
   }
 
   savePlacedItems();
@@ -1529,41 +1240,41 @@ document.addEventListener("pointercancel",handlePointerUp);
 // =================================
 // RESET
 // =================================
-
 function resetRoom(){
   if(!confirm("Clear all furniture and characters from every room? Your stars will be kept!"))return;
-  placed = {};
+  placed={};
   rooms.forEach((room,index)=>placed[index]=[]);
-  selectedInventory = null;
-  selectedObjectId = null;
-  currentRoom = 0;
+  selectedInventory=null;
+  selectedObjectId=null;
+  currentRoom=0;
   savePlacedItems();
   renderRoomScene();
   updateRoom();
-  document.getElementById("roomHint").textContent =
+  closePopup("chestPopup");
+  document.getElementById("roomHint").textContent=
     "All rooms are empty! Your stars are safe! ⭐";
 }
 
 function resetEverything(){
   if(!confirm("Reset EVERYTHING? All stars, unlocked rooms, furniture and characters will be lost!"))return;
-  stars = 0;
-  placed = {};
+  stars=0;
+  placed={};
   rooms.forEach((room,index)=>placed[index]=[]);
-  selectedInventory = null;
-  selectedObjectId = null;
-  currentRoom = 0;
+  selectedInventory=null;
+  selectedObjectId=null;
+  currentRoom=0;
   localStorage.removeItem("dreamRoomStars");
   savePlacedItems();
   renderRoomScene();
   updateRoom();
-  document.getElementById("roomHint").textContent =
+  closePopup("chestPopup");
+  document.getElementById("roomHint").textContent=
     "Welcome back! Start collecting stars and decorating again!";
 }
 
 // =================================
 // START GAME
 // =================================
-
 rooms.forEach((room,index)=>{
   if(!Array.isArray(placed[index]))placed[index]=[];
 });
@@ -1571,8 +1282,13 @@ rooms.forEach((room,index)=>{
 createQuestions();
 renderRoomScene();
 updateRoom();
-showQuestion();
-</script>
+showQuestion(false);
 
+document.getElementById("room").addEventListener("pointerdown",handleRoomPointerDown);
+
+document.getElementById("gameDock").addEventListener("pointerdown",event=>{
+  event.stopPropagation();
+});
+</script>
 </body>
 </html>
