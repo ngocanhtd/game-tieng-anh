@@ -294,7 +294,8 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   isolation:isolate;
 }
 .room-panel .room-arrow,
-.room-panel .game-dock{display:none}
+.room-panel .game-dock,
+.room-panel .size-controls{display:none}
 .room-panel .room-door{pointer-events:none}
 
 /* =================================
@@ -383,6 +384,14 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   width:112px;height:150px;z-index:30;
 }
 .placed-item.character-item.dragging{z-index:40}
+
+/* Đồ vật / nhân vật tự rơi xuống phòng khi vừa được chọn */
+.placed-item.dropping{animation:itemDrop .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes itemDrop{
+  0%{transform:translate(-50%,calc(-50% - 160px));opacity:0}
+  60%{opacity:1}
+  100%{transform:translate(-50%,-50%);opacity:1}
+}
 .placed-item.character-item .item-fallback{font-size:75px}
 
 /* =================================
@@ -401,7 +410,38 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   background:#8065c5;color:white;
   font-size:16px;font-weight:bold;cursor:pointer;
 }
-.selection-tools button:last-child{background:#e58b83}
+/* Put away nằm trong nhóm nút của phòng, giữ nguyên giao diện cũ */
+.size-controls .put-away-btn{background:#e58b83;white-space:nowrap}
+.size-controls .put-away-icon{
+  font-size:16px;
+  width:auto;
+  margin-right:0;
+}
+
+/* Nút phóng to / thu nhỏ: nằm trong phòng, chỉ hiện khi đang chọn đồ vật */
+.size-controls{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:12px;
+  z-index:45;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:5px;
+  background:#ffffffdf;
+  border-radius:14px;
+  box-shadow:0 2px 6px #0001;
+}
+.size-controls[hidden]{display:none!important}
+/* Khi đồ vật nằm ở nửa dưới phòng, nhóm nút chuyển lên trên để không che đồ vật */
+.size-controls.at-top{bottom:auto;top:64px}
+.size-controls button{
+  border:0;border-radius:10px;padding:7px 13px;
+  background:#8065c5;color:white;
+  font-size:16px;font-weight:bold;cursor:pointer;
+  touch-action:manipulation;
+}
 
 /* Icon dấu X trong nút Put Away */
 .put-away-icon{
@@ -650,16 +690,23 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
         <span class="dock-icon">📖</span>
       </button>
     </div>
+
+    <div class="size-controls" id="sizeControls" hidden>
+      <button type="button" onclick="changeSelectedScale(0.1)"
+        aria-label="Phóng to">＋</button>
+      <button type="button" onclick="changeSelectedScale(-0.1)"
+        aria-label="Thu nhỏ">−</button>
+      <button type="button" onclick="resetSelectedScale()"
+        aria-label="Reset size" title="Reset size">↺</button>
+      <button type="button" class="put-away-btn" onclick="stashSelected()"
+        aria-label="Put away" title="Put away">
+        <span class="put-away-icon">🗑️</span>
+      </button>
+    </div>
   </div>
 
   <div class="selection-tools" id="selectionTools">
     <span id="selectedLabel">Tap an object to edit it.</span>
-    <button type="button" onclick="changeSelectedScale(0.1)">＋</button>
-    <button type="button" onclick="changeSelectedScale(-0.1)">−</button>
-    <button type="button" onclick="resetSelectedScale()">↺</button>
-    <button type="button" onclick="stashSelected()">
-      <span class="put-away-icon">✕</span>Put away
-    </button>
   </div>
 
   <div class="game-popup" id="avatarPopup">
@@ -870,6 +917,7 @@ let pinchState=null;
 let objectCounter=1;
 let switchingRoom=false;
 let doorOpening=false;
+let justDroppedId=null;
 
 const characters=[
   {id:"ginger",name:"Ginger",image:"img/ginger.png",emoji:"🐱"},
@@ -1381,8 +1429,7 @@ function renderDecorations(){
       renderInventorySelection();
       closePopup("chestPopup");
 
-      document.getElementById("roomHint").textContent=
-        `Selected ${item.name}. Tap anywhere in the room to add it.`;
+      autoPlaceSelected();
     };
 
     area.appendChild(button);
@@ -1423,8 +1470,7 @@ function renderCharacters(){
       renderInventorySelection();
       closePopup("avatarPopup");
 
-      document.getElementById("roomHint").textContent=
-        `Selected ${character.name}. Tap inside the room to bring ${character.name} in.`;
+      autoPlaceSelected();
     };
 
     area.appendChild(button);
@@ -1498,6 +1544,11 @@ function createPlacedItem(record){
 
   if(record.id===selectedObjectId)element.classList.add("selected");
 
+  if(record.id===justDroppedId){
+    element.classList.add("dropping");
+    justDroppedId=null;
+  }
+
   const visual=document.createElement("div");
   visual.className="object-visual";
 
@@ -1570,6 +1621,7 @@ function placeSelectedObject(clientX,clientY){
 
   roomObjects().push(record);
   selectedObjectId=record.id;
+  justDroppedId=record.id;
   selectedInventory=null;
 
   savePlacedItems();
@@ -1581,6 +1633,21 @@ function placeSelectedObject(clientX,clientY){
   const info=getObjectInfo(record);
   document.getElementById("roomHint").textContent=
     `${info.name} is in the room! Drag to move or use + / − to resize.`;
+}
+
+// =================================
+// TỰ THẢ ĐỒ VẬT / NHÂN VẬT VÀO PHÒNG
+// =================================
+function autoPlaceSelected(){
+  if(!selectedInventory)return;
+
+  const rect=document.getElementById("room").getBoundingClientRect();
+
+  // Rơi xuống khu vực sàn, vị trí ngang ngẫu nhiên để các món không chồng khít nhau
+  const clientX=rect.left+rect.width*(0.25+Math.random()*0.5);
+  const clientY=rect.top+rect.height*(0.72+Math.random()*0.1);
+
+  placeSelectedObject(clientX,clientY);
 }
 
 // =================================
@@ -1603,6 +1670,16 @@ function selectedRecord(){
 
 function updateSelectionTools(){
   const record=selectedRecord();
+
+  // Nhóm 3 nút (＋ / − / Put away) hiện hoặc ẩn cùng nhau,
+  // chỉ hiện khi đang chọn một đồ vật trong phòng
+  const sizeControls=document.getElementById("sizeControls");
+  if(sizeControls){
+    sizeControls.hidden=!record;
+    // Đồ vật ở nửa dưới phòng: đưa nhóm nút lên trên để không che đồ vật
+    if(record)sizeControls.classList.toggle("at-top",record.y>=60);
+  }
+
   const label=document.getElementById("selectedLabel");
   if(!label)return;
 
@@ -1675,7 +1752,8 @@ function distanceBetween(a,b){
 function handleRoomPointerDown(event){
   if(event.target.closest(".room-arrow")||
      event.target.closest(".room-door")||
-     event.target.closest(".game-dock"))return;
+     event.target.closest(".game-dock")||
+     event.target.closest(".size-controls"))return;
 
   const room=document.getElementById("room");
   const hitElement=event.target.closest(".placed-item");
