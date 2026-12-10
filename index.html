@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -90,21 +89,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   pointer-events:none;
 }
 
-/* Chân tường tại đường giao tường và sàn */
-.room:after{
-  content:"";
-  position:absolute;
-  left:0;right:0;
-  top:71%;
-  height:11px;
-  background:linear-gradient(to bottom,#f8e1c8,#d9a97d);
-  border-top:2px solid #fff3e4;
-  border-bottom:2px solid #b98259;
-  box-shadow:0 3px 5px #704b2b25;
-  z-index:2;
-  pointer-events:none;
-}
-
 /* Mỗi phòng có màu tường và sàn riêng */
 .room.study{
   background:
@@ -124,11 +108,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 .room.study:before{
   background:linear-gradient(#b7ddf5,#92c5e9);
 }
-.room.study:after{
-  background:linear-gradient(to bottom,#e5f2ff,#b5d5eb);
-  border-top-color:#f7fcff;
-  border-bottom-color:#8bb6d2;
-}
 
 .room.playroom{
   background:
@@ -147,11 +126,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 }
 .room.playroom:before{
   background:linear-gradient(#ffd0e1,#f3a7c5);
-}
-.room.playroom:after{
-  background:linear-gradient(to bottom,#ffeaf2,#e5b5c9);
-  border-top-color:#fff8fb;
-  border-bottom-color:#c58ba5;
 }
 
 /* Ẩn tên phòng hiện tại */
@@ -174,11 +148,14 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 
 /* =================================
    CỬA CHUYỂN PHÒNG
+   Mép dưới cửa nằm đúng đường ranh giới
+   tường - sàn (71% chiều cao phòng):
+   bottom:29% = 100% - 71%
 ================================= */
 .room-door{
   position:absolute;
-  top:calc(71% - 123px);
-  bottom:auto;
+  top:auto;
+  bottom:29%;
   width:66px;
   height:135px;
   padding:0;
@@ -190,6 +167,9 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   cursor:pointer;
   perspective:500px;
   box-shadow:0 0 0 2px #f8e3c4;
+  /* Cắt phần bóng viền bên dưới để cửa không tràn xuống sàn */
+  -webkit-clip-path:inset(-20px -20px 0 -20px);
+  clip-path:inset(-20px -20px 0 -20px);
   touch-action:manipulation;
   overflow:visible;
 }
@@ -347,6 +327,12 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 }
 .dock-button .dock-icon{font-size:25px}
 .dock-button:active{transform:scale(.95)}
+
+/* Biểu tượng nút toàn màn hình (SVG, đổi theo trạng thái) */
+.dock-icon .fs-icon{width:1em;height:1em;display:block}
+.dock-button .fs-exit{display:none}
+.dock-button.is-fullscreen .fs-enter{display:none}
+.dock-button.is-fullscreen .fs-exit{display:block}
 #gameDock,
 #gameDock.game-dock,
 #gameDock .dock-button,
@@ -574,8 +560,8 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   .placed-item .item-fallback{font-size:45px}
   .placed-item.character-item .item-fallback{font-size:62px}
 
+  /* Vị trí cửa (bottom:29%) kế thừa từ .room-door, chỉ đổi kích thước */
   .room-door{
-    top:calc(71% - 105px);
     width:49px;
     height:105px;
     border-width:5px;
@@ -594,8 +580,8 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   }
   .dock-button{height:40px}
   .dock-button .dock-icon{font-size:20px}
+  /* Vị trí cửa (bottom:29%) kế thừa từ .room-door, chỉ đổi chiều cao */
   .room-door{
-    top:calc(71% - 95px);
     height:95px;
   }
 }
@@ -639,6 +625,21 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
     </div>
 
     <div class="game-dock" id="gameDock">
+      <button type="button" class="dock-button" id="fullscreenBtn"
+        aria-label="Toàn màn hình" title="Toàn màn hình">
+        <span class="dock-icon">
+          <svg class="fs-icon fs-enter" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
+          </svg>
+          <svg class="fs-icon fs-exit" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>
+          </svg>
+        </span>
+      </button>
       <button class="dock-button" onclick="openPopup('avatarPopup')">
         <span class="dock-icon">🐱</span>
       </button>
@@ -1888,6 +1889,56 @@ showQuestion(false);
 document.getElementById("gameDock").addEventListener("pointerdown",event=>{
   event.stopPropagation();
 });
+
+// =================================
+// TOÀN MÀN HÌNH (Fullscreen API)
+// =================================
+(function setupFullscreenButton(){
+  const button=document.getElementById("fullscreenBtn");
+  if(!button)return;
+
+  const root=document.documentElement;
+  const requestFn=root.requestFullscreen||root.webkitRequestFullscreen;
+  const exitFn=document.exitFullscreen||document.webkitExitFullscreen;
+  const allowed=document.fullscreenEnabled!==false&&
+                document.webkitFullscreenEnabled!==false;
+
+  // Trình duyệt không hỗ trợ: ẩn nút, game vẫn chạy bình thường
+  if(!requestFn||!exitFn||!allowed){
+    button.style.display="none";
+    return;
+  }
+
+  function isFullscreen(){
+    return !!(document.fullscreenElement||document.webkitFullscreenElement);
+  }
+
+  function updateFullscreenButton(){
+    const on=isFullscreen();
+    button.classList.toggle("is-fullscreen",on);
+    const label=on?"Thoát toàn màn hình":"Toàn màn hình";
+    button.setAttribute("aria-label",label);
+    button.title=label;
+  }
+
+  function toggleFullscreen(){
+    try{
+      let result;
+      if(isFullscreen()){
+        result=exitFn.call(document);
+      }else{
+        result=requestFn.call(root);
+      }
+      if(result&&typeof result.catch==="function")result.catch(()=>{});
+    }catch(error){}
+  }
+
+  button.addEventListener("click",toggleFullscreen);
+  document.addEventListener("fullscreenchange",updateFullscreenButton);
+  document.addEventListener("webkitfullscreenchange",updateFullscreenButton);
+
+  updateFullscreenButton();
+})();
 </script>
 </body>
 </html>
