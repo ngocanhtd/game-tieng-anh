@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Dream Room - Talking Tom Game</title>
 
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -89,7 +90,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   pointer-events:none;
 }
 
-/* Mỗi phòng có màu tường và sàn riêng */
+/* Màu tường và sàn riêng */
 .room.study{
   background:
     repeating-linear-gradient(
@@ -128,7 +129,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   background:linear-gradient(#ffd0e1,#f3a7c5);
 }
 
-/* Ẩn tên phòng hiện tại */
+/* Ẩn tên phòng */
 .room-title{
   display:none!important;
   position:absolute;top:10px;right:12px;
@@ -148,9 +149,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 
 /* =================================
    CỬA CHUYỂN PHÒNG
-   Mép dưới cửa nằm đúng đường ranh giới
-   tường - sàn (71% chiều cao phòng):
-   bottom:29% = 100% - 71%
 ================================= */
 .room-door{
   position:absolute;
@@ -167,7 +165,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   cursor:pointer;
   perspective:500px;
   box-shadow:0 0 0 2px #f8e3c4;
-  /* Cắt phần bóng viền bên dưới để cửa không tràn xuống sàn */
   -webkit-clip-path:inset(-20px -20px 0 -20px);
   clip-path:inset(-20px -20px 0 -20px);
   touch-action:manipulation;
@@ -176,7 +173,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 .room-door.left{left:0}
 .room-door.right{right:0}
 
-/* Viền trong của khung cửa */
+/* Viền trong khung cửa */
 .room-door:before{
   content:"";
   position:absolute;
@@ -188,8 +185,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   pointer-events:none;
   z-index:3;
 }
-
-/* Không tạo thanh ngang bên dưới cửa */
 
 /* Cánh cửa */
 .door-leaf{
@@ -222,8 +217,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
     inset 0 0 0 6px #dba873;
   z-index:2;
 }
-
-/* Bản lề hai cửa mở đối xứng */
 .room-door.left .door-leaf{
   transform-origin:left center;
 }
@@ -231,7 +224,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   transform-origin:right center;
 }
 
-/* Chi tiết trang trí trên cánh cửa */
+/* Chi tiết trang trí cánh cửa */
 .door-leaf:before,
 .door-leaf:after{
   content:"";
@@ -246,9 +239,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 .door-leaf:before{top:12%}
 .door-leaf:after{top:48%}
 
-/* Đã bỏ núm tròn tay nắm cửa */
-
-/* Khi mở hé, khe cửa lộ màu tường phòng kế tiếp */
+/* Hiệu ứng mở cửa */
 .room-door.opening.left .door-leaf{
   transform:perspective(400px) rotateY(-78deg);
 }
@@ -267,9 +258,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 }
 
 /* Ẩn mũi tên cũ */
-.room-arrow{
-  display:none!important;
-}
+.room-arrow{display:none!important}
 
 /* =================================
    CHUYỂN PHÒNG
@@ -300,7 +289,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 
 /* =================================
    BA NÚT CHỨC NĂNG
-   Chuyển lên góc trên bên phải, nằm ngang
 ================================= */
 .game-dock{
   position:absolute;
@@ -329,7 +317,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 .dock-button .dock-icon{font-size:25px}
 .dock-button:active{transform:scale(.95)}
 
-/* Biểu tượng nút toàn màn hình (SVG, đổi theo trạng thái) */
+/* Icon toàn màn hình */
 .dock-icon .fs-icon{width:1em;height:1em;display:block}
 .dock-button .fs-exit{display:none}
 .dock-button.is-fullscreen .fs-enter{display:none}
@@ -354,55 +342,93 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 }
 
 /* =================================
-   ĐỒ VẬT TRONG PHÒNG
+   ĐỒ VẬT VÀ NHÂN VẬT TRONG PHÒNG
 ================================= */
 .placed-item{
-  position:absolute;width:90px;height:90px;
-  transform:translate(-50%,-50%);
-  display:flex;align-items:center;justify-content:center;
-  cursor:grab;z-index:5;touch-action:none;
-  user-select:none;-webkit-user-select:none;
   --item-scale:1;
+  position:absolute;
+
+  /* Kích thước vùng chọn thay đổi theo scale */
+  width:calc(90px * var(--item-scale));
+  height:calc(90px * var(--item-scale));
+
+  transform:translate(-50%,-50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:grab;
+  z-index:5;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
 }
+
 .placed-item .object-visual{
-  width:100%;height:100%;
-  display:flex;align-items:center;justify-content:center;
-  transform:scale(var(--item-scale));
-  transform-origin:center;pointer-events:none;
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  pointer-events:none;
 }
+
 .placed-item .object-visual img{
-  width:100%;height:100%;object-fit:contain;
-  pointer-events:none;-webkit-user-drag:none;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  pointer-events:none;
+  -webkit-user-drag:none;
 }
-.placed-item .item-fallback{font-size:55px;line-height:1}
-.placed-item.dragging{cursor:grabbing;z-index:20}
-.placed-item.selected{
-  outline:2px dashed #ffb52e;
-  outline-offset:4px;border-radius:12px;
+
+.placed-item .item-fallback{
+  font-size:55px;
+  line-height:1;
 }
-.resize-handle{
-  position:absolute;right:-13px;bottom:-13px;
-  width:28px;height:28px;border:3px solid #fff;border-radius:50%;
-  background:#8065c5;color:#fff;display:none;align-items:center;
-  justify-content:center;font-size:19px;font-weight:bold;line-height:1;
-  box-shadow:0 2px 7px #0004;z-index:50;cursor:nwse-resize;
-  touch-action:none;user-select:none;-webkit-user-select:none;
-}
-.placed-item.selected .resize-handle{display:flex}
-.resize-handle:active{background:#6849b2;transform:scale(1.08)}
+
+/* Nhân vật: kích thước cũng phụ thuộc scale */
 .placed-item.character-item{
-  width:112px;height:150px;z-index:30;
+  width:calc(112px * var(--item-scale));
+  height:calc(150px * var(--item-scale));
+  z-index:30;
 }
 .placed-item.character-item.dragging{z-index:40}
+.placed-item.character-item .item-fallback{font-size:75px}
 
-/* Đồ vật / nhân vật tự rơi xuống phòng khi vừa được chọn */
+/* Nút resize */
+.resize-handle{
+  position:absolute;
+  right:-13px;bottom:-13px;
+  width:28px;height:28px;
+  border:3px solid #fff;
+  border-radius:50%;
+  background:#8065c5;
+  color:#fff;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  font-size:19px;
+  font-weight:bold;
+  line-height:1;
+  box-shadow:0 2px 7px #0004;
+  z-index:50;
+  cursor:nwse-resize;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.placed-item.selected .resize-handle{display:flex}
+.resize-handle:active{
+  background:#6849b2;
+  transform:scale(1.08);
+}
+
+/* Hiệu ứng đồ vật / nhân vật rơi xuống */
 .placed-item.dropping{animation:itemDrop .5s cubic-bezier(.3,.7,.4,1)}
 @keyframes itemDrop{
   0%{transform:translate(-50%,calc(-50% - 160px));opacity:0}
   60%{opacity:1}
   100%{transform:translate(-50%,-50%);opacity:1}
 }
-.placed-item.character-item .item-fallback{font-size:75px}
 
 /* =================================
    CÔNG CỤ CHỈNH SỬA ĐỒ VẬT
@@ -420,15 +446,15 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   background:#8065c5;color:white;
   font-size:16px;font-weight:bold;cursor:pointer;
 }
-/* Put away nằm trong nhóm nút của phòng, giữ nguyên giao diện cũ */
-.size-controls .put-away-btn{background:#e58b83;white-space:nowrap}
+.size-controls .put-away-btn{
+  background:#e58b83;
+  white-space:nowrap;
+}
 .size-controls .put-away-icon{
   font-size:16px;
   width:auto;
   margin-right:0;
 }
-
-/* Nút phóng to / thu nhỏ: nằm trong phòng, chỉ hiện khi đang chọn đồ vật */
 .size-controls{
   position:absolute;
   left:50%;
@@ -444,7 +470,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   box-shadow:0 2px 6px #0001;
 }
 .size-controls[hidden]{display:none!important}
-/* Khi đồ vật nằm ở nửa dưới phòng, nhóm nút chuyển lên trên để không che đồ vật */
 .size-controls.at-top{bottom:auto;top:64px}
 .size-controls button{
   border:0;border-radius:10px;padding:7px 13px;
@@ -453,9 +478,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   touch-action:manipulation;
 }
 
-
-
-/* Icon dấu X trong nút Put Away */
+/* Icon dấu X */
 .put-away-icon{
   display:inline-flex;
   align-items:center;
@@ -515,6 +538,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   box-shadow:0 0 0 2px #f5ae32 inset;
 }
 .decor-thumb{width:48px;height:48px;object-fit:contain}
+
 /* Vật phẩm chưa mở khóa */
 .decor.locked-item{
   position:relative;
@@ -522,17 +546,14 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   cursor:not-allowed;
   background:#f5f1e9;
 }
-
 .decor.locked-item .decor-thumb{
   filter:blur(2.5px) grayscale(35%);
   opacity:.55;
 }
-
 .decor.locked-item .decor-fallback{
   filter:blur(2px);
   opacity:.55;
 }
-
 .decor.locked-item .locked-stars{
   color:#b58a36;
   font-size:10px;
@@ -554,7 +575,10 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
    BÀI KIỂM TRA
 ================================= */
 .game-top{display:flex;justify-content:space-between;gap:10px}
-.progress{height:10px;background:#eee;border-radius:20px;overflow:hidden;margin:10px 0}
+.progress{
+  height:10px;background:#eee;border-radius:20px;
+  overflow:hidden;margin:10px 0
+}
 #bar{height:100%;width:0;background:#8c6bd1;transition:.3s}
 #questionText{text-align:center;font-size:17px;font-weight:bold}
 .listen{
@@ -562,16 +586,34 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   border:0;border-radius:30px;padding:10px 22px;
   font-weight:bold;cursor:pointer;
 }
-.answers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-.answer{background:white;border:2px solid #e9e5f2;border-radius:13px;padding:7px;cursor:pointer;min-width:0}
-.answer img,.answer .fallback{width:100%;height:75px;object-fit:contain}
-.answer .fallback{font-size:40px;display:none;align-items:center;justify-content:center}
-.answer .word{display:none;font-weight:bold;color:#6245a5;margin-top:5px}
+.answers{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;margin-top:10px
+}
+.answer{
+  background:white;border:2px solid #e9e5f2;
+  border-radius:13px;padding:7px;cursor:pointer;min-width:0
+}
+.answer img,.answer .fallback{
+  width:100%;height:75px;object-fit:contain
+}
+.answer .fallback{
+  font-size:40px;display:none;
+  align-items:center;justify-content:center
+}
+.answer .word{
+  display:none;font-weight:bold;color:#6245a5;margin-top:5px
+}
 .answer.correct{border-color:#35b875;background:#edfff5}
 .answer.wrong{border-color:#f19a9a;background:#fff0f0;opacity:.55}
 .answer:disabled{cursor:default}
 .feedback{text-align:center;font-weight:bold;min-height:24px;margin:8px 0}
-.next,.again{display:block;margin:8px auto;border:0;border-radius:25px;padding:10px 24px;font-weight:bold;cursor:pointer}
+.next,.again{
+  display:block;margin:8px auto;
+  border:0;border-radius:25px;padding:10px 24px;
+  font-weight:bold;cursor:pointer
+}
 .next{background:#ffbf55;color:#543b14}
 .again{background:#8c6bd1;color:white}
 .next:disabled{opacity:.4;cursor:not-allowed}
@@ -589,15 +631,11 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   .room-hint{font-size:9px}
 
   .game-dock{
-    top:7px;
-    right:7px;
-    bottom:auto;
-    gap:2px;
-    padding:0;
+    top:7px;right:7px;bottom:auto;
+    gap:2px;padding:0;
   }
   .dock-button{
-    width:44px;
-    height:42px;
+    width:44px;height:42px;
     font-size:9px;
   }
   .dock-button .dock-icon{font-size:22px}
@@ -607,12 +645,22 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   .popup-content{padding:10px}
   .decor{flex-basis:65px;width:65px;height:72px}
   .decor-thumb{width:40px;height:40px}
-  .placed-item{width:72px;height:72px}
-  .placed-item.character-item{width:88px;height:120px}
+
+  /* Đồ vật trên màn hình nhỏ vẫn resize theo scale */
+  .placed-item{
+    width:calc(72px * var(--item-scale));
+    height:calc(72px * var(--item-scale));
+  }
+
+  /* Nhân vật trên màn hình nhỏ vẫn resize theo scale */
+  .placed-item.character-item{
+    width:calc(88px * var(--item-scale));
+    height:calc(120px * var(--item-scale));
+  }
+
   .placed-item .item-fallback{font-size:45px}
   .placed-item.character-item .item-fallback{font-size:62px}
 
-  /* Vị trí cửa (bottom:29%) kế thừa từ .room-door, chỉ đổi kích thước */
   .room-door{
     width:49px;
     height:105px;
@@ -632,12 +680,10 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   }
   .dock-button{height:40px}
   .dock-button .dock-icon{font-size:20px}
-  /* Vị trí cửa (bottom:29%) kế thừa từ .room-door, chỉ đổi chiều cao */
-  .room-door{
-    height:95px;
-  }
+  .room-door{height:95px}
 }
 </style>
+
 </head>
 
 <body>
@@ -896,9 +942,15 @@ const rooms = [
     unlock: 8
   },
   {
+    name: "Christmas Garland",
+    emoji: "🌿",
+    image: "img/noel/christmas_Garland.png",
+    unlock: 3
+  },
+  {
     name: "Christmas Wreath",
     emoji: "🌿",
-    image: "img/noel/christmas_wreath.png",
+    image: "img/noel/wreath.png",
     unlock: 3
   },
   {
@@ -920,7 +972,7 @@ const rooms = [
     unlock: 10
   },
   {
-    name: "Christmas Wall Banner",
+    name: "Christmas Banner",
     emoji: "🎀",
     image: "img/noel/christmas_banner.png",
     unlock: 15
@@ -982,13 +1034,16 @@ const rooms = [
       {name:"Teddy Bear",emoji:"🧸",image:"furniture/gau.png",unlock:53},
       {name:"Building Blocks",emoji:"🧱",image:"furniture/block.png",unlock:55},
       {name:"Swing",emoji:"🎠",image:"furniture/swing.png",unlock:57},
-{name:"shelf",emoji:"🧱",image:"furniture/ke.png",unlock:55}    ]
+{name:"Shelf",emoji:"🧱",image:"furniture/ke.png",unlock:55}    ]
   }
 ];
 
 // =================================
 // GAME VARIABLES
 // =================================
+
+
+
 let questions=[];
 let current=0;
 let currentWord=null;
@@ -1031,10 +1086,13 @@ function loadPlacedItems(){
   }catch(error){saved={}}
 
   const upgraded={};
+
   rooms.forEach((room,roomIndex)=>{
     const entries=Array.isArray(saved[roomIndex])?saved[roomIndex]:[];
+
     upgraded[roomIndex]=entries.map(record=>{
       if(!record)return null;
+
       const common={
         id:record.id||makeObjectId(),
         x:Number.isFinite(Number(record.x))?Number(record.x):50,
@@ -1060,6 +1118,7 @@ function loadPlacedItems(){
       return {...common,type:"furniture",roomIndex:furnitureRoom,index};
     }).filter(Boolean);
   });
+
   return upgraded;
 }
 
@@ -1068,10 +1127,12 @@ let placed=loadPlacedItems();
 function savePlacedItems(){
   localStorage.setItem("dreamRoomFreePlaced",JSON.stringify(placed));
 }
+
 function roomObjects(){
   if(!Array.isArray(placed[currentRoom]))placed[currentRoom]=[];
   return placed[currentRoom];
 }
+
 function furnitureCountInCurrentRoom(){
   return roomObjects().filter(obj=>obj.type==="furniture").length;
 }
@@ -1081,13 +1142,18 @@ function furnitureCountInCurrentRoom(){
 // =================================
 function shuffle(array){
   const a=[...array];
+
   for(let i=a.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
     [a[i],a[j]]=[a[j],a[i]];
   }
+
   return a;
 }
-function createQuestions(){questions=shuffle(words)}
+
+function createQuestions(){
+  questions=shuffle(words);
+}
 
 function showQuestion(autoPlay=true){
   if(current>=questions.length){
@@ -1100,10 +1166,13 @@ function showQuestion(autoPlay=true){
 
   document.getElementById("questionNumber").textContent=
     `Question ${current+1} / ${questions.length}`;
+
   document.getElementById("bar").style.width=
     `${current/questions.length*100}%`;
+
   document.getElementById("feedback").textContent="";
   document.getElementById("nextBtn").disabled=true;
+
   document.getElementById("questionText").textContent=
     "Listen and choose the correct picture!";
 
@@ -1118,28 +1187,36 @@ function showQuestion(autoPlay=true){
   options.forEach(item=>{
     const button=document.createElement("button");
     button.className="answer";
+
     button.innerHTML=`
       <img src="${item.image}" alt=""
         onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
       <div class="fallback">${item.emoji||"❓"}</div>
       <div class="word">${item.word}</div>
     `;
+
     button.onclick=()=>checkAnswer(button,item);
     answerArea.appendChild(button);
   });
 
   document.getElementById("score").textContent=`Correct: ${correctCount}`;
 
-  if(autoPlay)setTimeout(()=>{
-    if(document.getElementById("bookPopup").classList.contains("open"))playAudio();
-  },350);
+  if(autoPlay){
+    setTimeout(()=>{
+      if(document.getElementById("bookPopup").classList.contains("open")){
+        playAudio();
+      }
+    },350);
+  }
 }
 
 function playAudio(){
   if(!currentWord)return;
+
   audioPlayer.pause();
   audioPlayer.currentTime=0;
   audioPlayer.src=currentWord.audio;
+
   audioPlayer.play().catch(()=>{
     document.getElementById("feedback").textContent=
       "Audio could not play. Please check the MP3 file.";
@@ -1153,36 +1230,46 @@ function checkAnswer(button,item){
     answered=true;
     correctCount++;
     stars++;
+
     localStorage.setItem("dreamRoomStars",stars);
 
     button.classList.add("correct");
     button.querySelector(".word").style.display="block";
+
     document.querySelectorAll(".answer").forEach(b=>b.disabled=true);
 
-    document.getElementById("feedback").textContent="👍 CORRECT! WELL DONE! ⭐";
+    document.getElementById("feedback").textContent=
+      "👍 CORRECT! WELL DONE! ⭐";
+
     document.getElementById("nextBtn").disabled=false;
     document.getElementById("score").textContent=`Correct: ${correctCount}`;
 
     audioPlayer.pause();
     updateRoom();
+
   }else{
     button.classList.add("wrong");
     button.disabled=true;
-    document.getElementById("feedback").textContent="❌ TRY AGAIN! YOU CAN DO IT!";
+
+    document.getElementById("feedback").textContent=
+      "❌ TRY AGAIN! YOU CAN DO IT!";
   }
 }
 
 function nextQuestion(){
   if(!answered)return;
+
   current++;
   showQuestion(true);
 }
 
 function finishGame(){
   audioPlayer.pause();
+
   document.getElementById("quizPanel").style.display="none";
   document.getElementById("finishPanel").style.display="block";
   document.getElementById("bar").style.width="100%";
+
   document.getElementById("finalScore").textContent=
     `You got ${correctCount} correct answers this round and collected ${stars} stars in total!`;
 }
@@ -1190,9 +1277,12 @@ function finishGame(){
 function restartGame(){
   current=0;
   correctCount=0;
+
   createQuestions();
+
   document.getElementById("finishPanel").style.display="none";
   document.getElementById("quizPanel").style.display="block";
+
   showQuestion(true);
 }
 
@@ -1204,6 +1294,7 @@ function getRoomWallColor(roomIndex){
 
   if(theme==="study")return "#e4f2ff";
   if(theme==="playroom")return "#ffedf3";
+
   return "#fff0d9";
 }
 
@@ -1241,6 +1332,7 @@ function openRoomDoor(direction){
   if(switchingRoom||doorOpening)return;
 
   const target=currentRoom+direction;
+
   if(target<0||target>=rooms.length)return;
 
   const door=document.getElementById(
@@ -1256,6 +1348,7 @@ function openRoomDoor(direction){
 
   doorOpening=true;
   renderRoomDoors();
+
   door.classList.add("opening");
 
   setTimeout(()=>{
@@ -1289,6 +1382,7 @@ function createRoomPreview(roomIndex){
 
   if(leftDoor){
     leftDoor.hidden=roomIndex===0;
+
     if(roomIndex>0){
       leftDoor.style.setProperty(
         "--door-next-wall",
@@ -1299,6 +1393,7 @@ function createRoomPreview(roomIndex){
 
   if(rightDoor){
     rightDoor.hidden=roomIndex===rooms.length-1;
+
     if(roomIndex<rooms.length-1){
       rightDoor.style.setProperty(
         "--door-next-wall",
@@ -1321,8 +1416,10 @@ function createRoomPreview(roomIndex){
     if(!info)return;
 
     const element=document.createElement("div");
+
     element.className="placed-item"+
       (record.type==="character"?" character-item":"");
+
     element.style.left=record.x+"%";
     element.style.top=record.y+"%";
     element.style.setProperty("--item-scale",record.scale||1);
@@ -1336,9 +1433,11 @@ function createRoomPreview(roomIndex){
 
     if(info.image){
       const img=document.createElement("img");
+
       img.src=info.image;
       img.alt=info.name;
       img.draggable=false;
+
       fallback.style.display="none";
 
       img.onerror=()=>{
@@ -1371,6 +1470,7 @@ function switchRoom(index){
 
   switchingRoom=true;
   doorOpening=false;
+
   updateRoomArrows();
   renderRoomDoors();
 
@@ -1400,15 +1500,17 @@ function switchRoom(index){
 
   function finishTransition(){
     if(finished)return;
-    finished=true;
 
+    finished=true;
     currentRoom=index;
 
     selectedObjectId=null;
     selectedInventory=null;
+
     activePointers.clear();
     dragState=null;
     pinchState=null;
+    resizeState=null;
 
     track.remove();
 
@@ -1416,6 +1518,7 @@ function switchRoom(index){
     updateRoom();
 
     switchingRoom=false;
+
     updateRoomArrows();
     renderRoomDoors();
   }
@@ -1432,6 +1535,7 @@ function switchRoom(index){
 document.getElementById("prevRoom").addEventListener("click",()=>{
   switchRoom(currentRoom-1);
 });
+
 document.getElementById("nextRoom").addEventListener("click",()=>{
   switchRoom(currentRoom+1);
 });
@@ -1441,6 +1545,7 @@ document.getElementById("nextRoom").addEventListener("click",()=>{
 // =================================
 function renderRoomScene(){
   const room=document.getElementById("room");
+
   room.className="room "+rooms[currentRoom].theme;
 
   document.getElementById("roomTitle").textContent=
@@ -1459,11 +1564,15 @@ function renderRoomTabs(){
 
   rooms.forEach((room,index)=>{
     const button=document.createElement("button");
+
     button.className="room-tab";
     button.textContent=`${room.emoji} ${room.name}`;
     button.disabled=false;
 
-    if(index===currentRoom)button.classList.add("active");
+    if(index===currentRoom){
+      button.classList.add("active");
+    }
+
     button.onclick=()=>switchRoom(index);
 
     area.appendChild(button);
@@ -1471,7 +1580,6 @@ function renderRoomTabs(){
 
   updateRoomArrows();
 }
-
 
 function renderDecorations(){
   const area=document.getElementById("decorations");
@@ -1485,8 +1593,10 @@ function renderDecorations(){
     const unlocked=stars>=item.unlock;
 
     const button=document.createElement("button");
+
     button.className="decor"+(unlocked?"":" locked-item");
     button.dataset.itemKey=`${roomIndex}-${index}`;
+
     button.title=unlocked
       ?`${item.name} · ${item.unlock} ⭐`
       :`${item.name} · cần ${item.unlock} sao`;
@@ -1517,6 +1627,7 @@ function renderDecorations(){
 
       selectedInventory={type:"furniture",roomIndex,index};
       selectedObjectId=null;
+
       renderInventorySelection();
       closePopup("chestPopup");
 
@@ -1529,7 +1640,6 @@ function renderDecorations(){
   renderInventorySelection();
 }
 
-
 function renderCharacters(){
   const area=document.getElementById("characters");
   area.innerHTML="";
@@ -1540,7 +1650,9 @@ function renderCharacters(){
     );
 
     const button=document.createElement("button");
+
     button.className="decor";
+
     button.innerHTML=`
       <img class="decor-thumb" src="${character.image}" alt=""
         onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
@@ -1549,6 +1661,7 @@ function renderCharacters(){
     `;
 
     button.disabled=alreadyInRoom;
+
     button.title=alreadyInRoom
       ?`${character.name} is already in this room`
       :`Bring ${character.name} into the room`;
@@ -1558,6 +1671,7 @@ function renderCharacters(){
 
       selectedInventory={type:"character",characterId:character.id};
       selectedObjectId=null;
+
       renderInventorySelection();
       closePopup("avatarPopup");
 
@@ -1589,11 +1703,14 @@ function renderInventorySelection(){
     ?allButtons.find(b=>b.dataset.itemKey===`${selectedInventory.roomIndex}-${selectedInventory.index}`)
     :allButtons.find(b=>b.textContent.includes(targetName||"\u0000"));
 
-  if(button)button.classList.add("selected-inventory");
+  if(button){
+    button.classList.add("selected-inventory");
+  }
 }
 
 function updateRoom(){
   document.getElementById("starCount").textContent=stars;
+
   renderRoomTabs();
   renderCharacters();
   renderDecorations();
@@ -1626,22 +1743,32 @@ function createPlacedItem(record){
   if(!info)return null;
 
   const element=document.createElement("div");
+
   element.className="placed-item"+
     (record.type==="character"?" character-item":"");
+
   element.dataset.objectId=record.id;
   element.style.left=record.x+"%";
   element.style.top=record.y+"%";
-  element.style.zIndex=String(Number.isFinite(Number(record.layer))?record.layer:1);
+
+  element.style.zIndex=String(
+    Number.isFinite(Number(record.layer))?record.layer:1
+  );
+
   element.style.setProperty("--item-scale",record.scale||1);
 
-  if(record.id===selectedObjectId)element.classList.add("selected");
+  if(record.id===selectedObjectId){
+    element.classList.add("selected");
+  }
 
   const resizeHandle=document.createElement("button");
+
   resizeHandle.type="button";
   resizeHandle.className="resize-handle";
   resizeHandle.setAttribute("aria-label","Drag to resize");
   resizeHandle.title="Drag to resize";
   resizeHandle.textContent="↘";
+
   element.appendChild(resizeHandle);
 
   if(record.id===justDroppedId){
@@ -1658,9 +1785,11 @@ function createPlacedItem(record){
 
   if(info.image){
     const img=document.createElement("img");
+
     img.src=info.image;
     img.alt=info.name;
     img.draggable=false;
+
     fallback.style.display="none";
 
     img.onerror=()=>{
@@ -1673,17 +1802,21 @@ function createPlacedItem(record){
 
   visual.appendChild(fallback);
   element.appendChild(visual);
+
   element.title=info.name;
 
   document.getElementById("room").appendChild(element);
+
   return element;
 }
 
 function renderPlacedItems(){
   const room=document.getElementById("room");
+
   room.querySelectorAll(".placed-item").forEach(el=>el.remove());
 
   roomObjects().forEach(record=>createPlacedItem(record));
+
   updateSelectionTools();
 }
 
@@ -1691,9 +1824,11 @@ function placeSelectedObject(clientX,clientY){
   if(!selectedInventory)return;
 
   const pos=getRoomPosition(clientX,clientY);
+
   const nextLayer=roomObjects().reduce((max,obj)=>
     Math.max(max,Number.isFinite(Number(obj.layer))?Number(obj.layer):0),0
   )+1;
+
   let record;
 
   if(selectedInventory.type==="character"){
@@ -1703,12 +1838,19 @@ function placeSelectedObject(clientX,clientY){
     const alreadyThere=roomObjects().some(obj=>
       obj.type==="character"&&obj.characterId===character.id
     );
+
     if(alreadyThere)return;
 
     record={
-      id:makeObjectId(),type:"character",
-      characterId:character.id,x:pos.x,y:pos.y,scale:1,layer:nextLayer
+      id:makeObjectId(),
+      type:"character",
+      characterId:character.id,
+      x:pos.x,
+      y:pos.y,
+      scale:1,
+      layer:nextLayer
     };
+
   }else{
     const index=selectedInventory.index;
     const roomIndex=selectedInventory.roomIndex;
@@ -1717,36 +1859,41 @@ function placeSelectedObject(clientX,clientY){
     if(!furniture||stars<furniture.unlock)return;
 
     record={
-      id:makeObjectId(),type:"furniture",
-      roomIndex,index,x:pos.x,y:pos.y,scale:1,layer:nextLayer
+      id:makeObjectId(),
+      type:"furniture",
+      roomIndex,
+      index,
+      x:pos.x,
+      y:pos.y,
+      scale:1,
+      layer:nextLayer
     };
   }
 
   roomObjects().push(record);
+
   selectedObjectId=record.id;
   justDroppedId=record.id;
   selectedInventory=null;
 
   savePlacedItems();
+
   renderPlacedItems();
   renderCharacters();
   renderDecorations();
   updateSelectionTools();
 
   const info=getObjectInfo(record);
+
   document.getElementById("roomHint").textContent=
     `${info.name} is in the room! Drag to move or pull the corner handle to resize.`;
 }
 
-// =================================
-// TỰ THẢ ĐỒ VẬT / NHÂN VẬT VÀO PHÒNG
-// =================================
 function autoPlaceSelected(){
   if(!selectedInventory)return;
 
   const rect=document.getElementById("room").getBoundingClientRect();
 
-  // Rơi xuống khu vực sàn, vị trí ngang ngẫu nhiên để các món không chồng khít nhau
   const clientX=rect.left+rect.width*(0.25+Math.random()*0.5);
   const clientY=rect.top+rect.height*(0.72+Math.random()*0.1);
 
@@ -1774,20 +1921,27 @@ function selectedRecord(){
 function updateSelectionTools(){
   const record=selectedRecord();
   const sizeControls=document.getElementById("sizeControls");
+
   if(sizeControls){
     sizeControls.hidden=!record;
-    if(record)sizeControls.classList.toggle("at-top",record.y>=60);
+
+    if(record){
+      sizeControls.classList.toggle("at-top",record.y>=60);
+    }
   }
 
   const label=document.getElementById("selectedLabel");
   if(!label)return;
+
   if(!record){
     label.textContent="Select an item in the room to edit it.";
     return;
   }
 
   const info=getObjectInfo(record);
-  label.textContent=`${info?info.name:"Object"} · Size: ${Math.round((record.scale||1)*100)}%`;
+
+  label.textContent=
+    `${info?info.name:"Object"} · Size: ${Math.round((record.scale||1)*100)}%`;
 }
 
 function changeSelectedLayer(){
@@ -1795,19 +1949,28 @@ function changeSelectedLayer(){
   if(!record)return;
 
   const objects=roomObjects();
+
   objects.forEach((obj,index)=>{
     obj.layer=(obj.layer===undefined||obj.layer===null||!Number.isFinite(Number(obj.layer)))
       ?index+1:Number(obj.layer);
   });
+
   const highest=Math.max(0,...objects.map(obj=>obj.layer));
+
   record.layer=highest+1;
 
   objects.forEach(obj=>{
-    const element=document.querySelector(`.placed-item[data-object-id="${obj.id}"]`);
-    if(element)element.style.zIndex=String(obj.layer);
+    const element=document.querySelector(
+      `.placed-item[data-object-id="${obj.id}"]`
+    );
+
+    if(element){
+      element.style.zIndex=String(obj.layer);
+    }
   });
 
   savePlacedItems();
+
   document.getElementById("roomHint").textContent="Moved to front!";
 }
 
@@ -1818,6 +1981,7 @@ function stashSelected(){
   selectedObjectId=null;
 
   savePlacedItems();
+
   renderPlacedItems();
   renderCharacters();
   renderDecorations();
@@ -1833,6 +1997,7 @@ function distanceBetween(a,b){
   return Math.hypot(a.x-b.x,a.y-b.y);
 }
 
+// Nhấn bất kỳ vị trí nào trên đồ vật để kéo
 function handleRoomPointerDown(event){
   if(event.target.closest(".room-arrow")||
      event.target.closest(".room-door")||
@@ -1841,28 +2006,48 @@ function handleRoomPointerDown(event){
 
   const room=document.getElementById("room");
   const resizeHandle=event.target.closest(".resize-handle");
+
+  // Resize bằng nút góc
   if(resizeHandle){
     const element=resizeHandle.closest(".placed-item");
     const objectId=element?.dataset.objectId;
+
     const record=roomObjects().find(obj=>obj.id===objectId);
     if(!record)return;
+
     event.preventDefault();
     event.stopPropagation();
+
     selectObject(objectId);
+
     const rect=element.getBoundingClientRect();
+
     const centerX=rect.left+rect.width/2;
     const centerY=rect.top+rect.height/2;
+
     resizeState={
-      pointerId:event.pointerId,objectId,
-      startDistance:Math.max(1,Math.hypot(event.clientX-centerX,event.clientY-centerY)),
-      startScale:record.scale||1,centerX,centerY
+      pointerId:event.pointerId,
+      objectId,
+      startDistance:Math.max(1,Math.hypot(
+        event.clientX-centerX,
+        event.clientY-centerY
+      )),
+      startScale:record.scale||1,
+      centerX,
+      centerY
     };
-    try{room.setPointerCapture(event.pointerId)}catch(error){}
+
+    try{
+      room.setPointerCapture(event.pointerId);
+    }catch(error){}
+
     return;
   }
+
   const hitElement=event.target.closest(".placed-item");
   const isTouch=event.pointerType==="touch";
-  let objectId=hitElement?hitElement.dataset.objectId:null;
+
+  let objectId=hitElement?.dataset.objectId||null;
 
   if(isTouch&&!objectId){
     const activeTouchPointers=[...activePointers.values()]
@@ -1875,11 +2060,27 @@ function handleRoomPointerDown(event){
 
   if(objectId){
     event.preventDefault();
+
+    const element=document.querySelector(
+      `.placed-item[data-object-id="${objectId}"]`
+    );
+
+    if(!element)return;
+
     selectObject(objectId);
 
+    const rect=element.getBoundingClientRect();
+
+    const offsetX=event.clientX-rect.left;
+    const offsetY=event.clientY-rect.top;
+
     activePointers.set(event.pointerId,{
-      x:event.clientX,y:event.clientY,
-      pointerType:event.pointerType,objectId
+      x:event.clientX,
+      y:event.clientY,
+      pointerType:event.pointerType,
+      objectId,
+      offsetX,
+      offsetY
     });
 
     const pointersForObject=[...activePointers.values()]
@@ -1890,17 +2091,30 @@ function handleRoomPointerDown(event){
 
       pinchState={
         objectId,
-        startDistance:Math.max(1,distanceBetween(pointersForObject[0],pointersForObject[1])),
+        startDistance:Math.max(
+          1,
+          distanceBetween(pointersForObject[0],pointersForObject[1])
+        ),
         startScale:record?(record.scale||1):1
       };
 
       dragState=null;
+
     }else{
-      dragState={objectId,pointerId:event.pointerId};
+      dragState={
+        objectId,
+        pointerId:event.pointerId,
+        offsetX,
+        offsetY
+      };
+
       pinchState=null;
     }
 
-    try{room.setPointerCapture(event.pointerId)}catch(error){}
+    try{
+      room.setPointerCapture(event.pointerId);
+    }catch(error){}
+
     return;
   }
 
@@ -1921,38 +2135,66 @@ function handleRoomPointerDown(event){
 }
 
 function handlePointerMove(event){
+
+  // =================================
+  // RESIZE BẰNG NÚT GÓC
+  // ĐÃ BỎ GIỚI HẠN PHÓNG TO TỐI ĐA
+  // =================================
   if(resizeState&&resizeState.pointerId===event.pointerId){
     const record=roomObjects().find(obj=>obj.id===resizeState.objectId);
     if(!record)return;
+
     const currentDistance=Math.max(1,Math.hypot(
-      event.clientX-resizeState.centerX,event.clientY-resizeState.centerY
+      event.clientX-resizeState.centerX,
+      event.clientY-resizeState.centerY
     ));
-    record.scale=Math.max(0.35,
-      Math.round(resizeState.startScale*(currentDistance/resizeState.startDistance)*100)/100
+
+    record.scale=Math.max(
+      0.35,
+      Math.round(
+        resizeState.startScale*
+        (currentDistance/resizeState.startDistance)*100
+      )/100
     );
-    const element=document.querySelector(`.placed-item[data-object-id="${record.id}"]`);
-    if(element)element.style.setProperty("--item-scale",record.scale);
+
+    const element=document.querySelector(
+      `.placed-item[data-object-id="${record.id}"]`
+    );
+
+    if(element){
+      element.style.setProperty("--item-scale",record.scale);
+    }
+
     updateSelectionTools();
+
     event.preventDefault();
     return;
   }
+
   if(!activePointers.has(event.pointerId))return;
 
   const pointer=activePointers.get(event.pointerId);
+
   pointer.x=event.clientX;
   pointer.y=event.clientY;
 
   const record=roomObjects().find(obj=>obj.id===pointer.objectId);
   if(!record)return;
 
+  // =================================
+  // PHÓNG TO BẰNG HAI NGÓN TAY
+  // ĐÃ BỎ GIỚI HẠN PHÓNG TO TỐI ĐA
+  // =================================
   if(pinchState&&pinchState.objectId===pointer.objectId){
     const points=[...activePointers.values()]
       .filter(p=>p.objectId===pointer.objectId&&p.pointerType==="touch");
 
     if(points.length>=2){
-      const ratio=distanceBetween(points[0],points[1])/pinchState.startDistance;
+      const ratio=distanceBetween(points[0],points[1])/
+        pinchState.startDistance;
 
-      record.scale=Math.max(0.35,
+      record.scale=Math.max(
+        0.35,
         Math.round(pinchState.startScale*ratio*100)/100
       );
 
@@ -1960,42 +2202,66 @@ function handlePointerMove(event){
         `.placed-item[data-object-id="${record.id}"]`
       );
 
-      if(element)element.style.setProperty("--item-scale",record.scale);
+      if(element){
+        element.style.setProperty("--item-scale",record.scale);
+      }
 
       updateSelectionTools();
+
       event.preventDefault();
       return;
     }
   }
 
+  // =================================
+  // DI CHUYỂN ĐỒ VẬT
+  // =================================
   if(dragState&&dragState.pointerId===event.pointerId){
-    const pos=getRoomPosition(event.clientX,event.clientY);
-    record.x=pos.x;
-    record.y=pos.y;
-
     const element=document.querySelector(
       `.placed-item[data-object-id="${record.id}"]`
     );
 
-    if(element){
-      element.style.left=pos.x+"%";
-      element.style.top=pos.y+"%";
-    }
+    if(!element)return;
+
+    const roomRect=document.getElementById("room").getBoundingClientRect();
+    const objectRect=element.getBoundingClientRect();
+
+    const left=event.clientX-dragState.offsetX;
+    const top=event.clientY-dragState.offsetY;
+
+    const centerX=left+objectRect.width/2;
+    const centerY=top+objectRect.height/2;
+
+    record.x=Math.max(3,Math.min(97,
+      ((centerX-roomRect.left)/roomRect.width)*100
+    ));
+
+    record.y=Math.max(5,Math.min(95,
+      ((centerY-roomRect.top)/roomRect.height)*100
+    ));
+
+    element.style.left=record.x+"%";
+    element.style.top=record.y+"%";
 
     event.preventDefault();
   }
 }
 
 function handlePointerUp(event){
+
   if(resizeState&&resizeState.pointerId===event.pointerId){
     resizeState=null;
+
     savePlacedItems();
     updateSelectionTools();
+
     return;
   }
+
   if(!activePointers.has(event.pointerId))return;
 
   const ended=activePointers.get(event.pointerId);
+
   activePointers.delete(event.pointerId);
 
   const remaining=[...activePointers.values()]
@@ -2006,14 +2272,25 @@ function handlePointerUp(event){
 
     if(remaining.length===1){
       const remainingEntry=[...activePointers.entries()]
-        .find(([id,p])=>p.objectId===ended.objectId&&p.pointerType==="touch");
+        .find(([id,p])=>
+          p.objectId===ended.objectId&&p.pointerType==="touch"
+        );
 
       if(remainingEntry){
-        dragState={objectId:ended.objectId,pointerId:remainingEntry[0]};
+        const remainingPointer=remainingEntry[1];
+
+        dragState={
+          objectId:ended.objectId,
+          pointerId:remainingEntry[0],
+          offsetX:remainingPointer.offsetX,
+          offsetY:remainingPointer.offsetY
+        };
       }
+
     }else{
       dragState=null;
     }
+
   }else if(dragState&&dragState.pointerId===event.pointerId){
     dragState=null;
   }
@@ -2027,7 +2304,11 @@ function handlePointerUp(event){
   updateSelectionTools();
 }
 
-document.getElementById("room").addEventListener("pointerdown",handleRoomPointerDown);
+document.getElementById("room").addEventListener(
+  "pointerdown",
+  handleRoomPointerDown
+);
+
 document.addEventListener("pointermove",handlePointerMove,{passive:false});
 document.addEventListener("pointerup",handlePointerUp);
 document.addEventListener("pointercancel",handlePointerUp);
@@ -2039,7 +2320,10 @@ function resetRoom(){
   if(!confirm("Clear all furniture and characters from every room? Your stars will be kept!"))return;
 
   placed={};
-  rooms.forEach((room,index)=>placed[index]=[]);
+
+  rooms.forEach((room,index)=>{
+    placed[index]=[];
+  });
 
   selectedInventory=null;
   selectedObjectId=null;
@@ -2047,8 +2331,10 @@ function resetRoom(){
   doorOpening=false;
 
   savePlacedItems();
+
   renderRoomScene();
   updateRoom();
+
   closePopup("chestPopup");
 
   document.getElementById("roomHint").textContent=
@@ -2060,7 +2346,10 @@ function resetEverything(){
 
   stars=0;
   placed={};
-  rooms.forEach((room,index)=>placed[index]=[]);
+
+  rooms.forEach((room,index)=>{
+    placed[index]=[];
+  });
 
   selectedInventory=null;
   selectedObjectId=null;
@@ -2068,9 +2357,12 @@ function resetEverything(){
   doorOpening=false;
 
   localStorage.removeItem("dreamRoomStars");
+
   savePlacedItems();
+
   renderRoomScene();
   updateRoom();
+
   closePopup("chestPopup");
 
   document.getElementById("roomHint").textContent=
@@ -2081,7 +2373,9 @@ function resetEverything(){
 // START GAME
 // =================================
 rooms.forEach((room,index)=>{
-  if(!Array.isArray(placed[index]))placed[index]=[];
+  if(!Array.isArray(placed[index])){
+    placed[index]=[];
+  }
 });
 
 createQuestions();
@@ -2094,32 +2388,39 @@ document.getElementById("gameDock").addEventListener("pointerdown",event=>{
 });
 
 // =================================
-// TOÀN MÀN HÌNH (Fullscreen API)
+// TOÀN MÀN HÌNH
 // =================================
 (function setupFullscreenButton(){
   const button=document.getElementById("fullscreenBtn");
   if(!button)return;
 
   const root=document.documentElement;
+
   const requestFn=root.requestFullscreen||root.webkitRequestFullscreen;
   const exitFn=document.exitFullscreen||document.webkitExitFullscreen;
+
   const allowed=document.fullscreenEnabled!==false&&
                 document.webkitFullscreenEnabled!==false;
 
-  // Trình duyệt không hỗ trợ: ẩn nút, game vẫn chạy bình thường
   if(!requestFn||!exitFn||!allowed){
     button.style.display="none";
     return;
   }
 
   function isFullscreen(){
-    return !!(document.fullscreenElement||document.webkitFullscreenElement);
+    return !!(
+      document.fullscreenElement||
+      document.webkitFullscreenElement
+    );
   }
 
   function updateFullscreenButton(){
     const on=isFullscreen();
+
     button.classList.toggle("is-fullscreen",on);
+
     const label=on?"Thoát toàn màn hình":"Toàn màn hình";
+
     button.setAttribute("aria-label",label);
     button.title=label;
   }
@@ -2127,21 +2428,30 @@ document.getElementById("gameDock").addEventListener("pointerdown",event=>{
   function toggleFullscreen(){
     try{
       let result;
+
       if(isFullscreen()){
         result=exitFn.call(document);
       }else{
         result=requestFn.call(root);
       }
-      if(result&&typeof result.catch==="function")result.catch(()=>{});
+
+      if(result&&typeof result.catch==="function"){
+        result.catch(()=>{});
+      }
+
     }catch(error){}
   }
 
   button.addEventListener("click",toggleFullscreen);
+
   document.addEventListener("fullscreenchange",updateFullscreenButton);
   document.addEventListener("webkitfullscreenchange",updateFullscreenButton);
 
   updateFullscreenButton();
 })();
+
+
+
 </script>
 </body>
 </html>
