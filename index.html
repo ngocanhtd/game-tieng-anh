@@ -682,6 +682,95 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   .dock-button .dock-icon{font-size:20px}
   .room-door{height:95px}
 }
+
+/* =================================
+   LUCKY WHEEL
+================================= */
+.wheel-section{margin:6px 0 4px;text-align:center}
+.wheel-section[hidden]{display:none!important}
+.wheel-title{margin:6px 0 2px;color:#e0559a;font-size:21px}
+.wheel-sub{margin:0 0 10px;color:#737b90;font-size:12px}
+.wheel-wrap{
+  position:relative;
+  width:min(290px,72vw);
+  aspect-ratio:1/1;
+  margin:14px auto 8px;
+}
+.wheel-disc{
+  display:block;width:100%;height:100%;
+  filter:drop-shadow(0 5px 8px #0003);
+  will-change:transform;
+}
+.wheel-pointer{
+  position:absolute;
+  top:-14px;left:50%;
+  transform:translateX(-50%);
+  width:0;height:0;
+  border-left:15px solid transparent;
+  border-right:15px solid transparent;
+  border-top:30px solid #e5484d;
+  filter:drop-shadow(0 2px 2px #0004);
+  z-index:3;
+  pointer-events:none;
+}
+.spin-btn{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:26%;height:26%;
+  border:4px solid #fff;
+  border-radius:50%;
+  background:linear-gradient(#ff7a9f,#e0447f);
+  color:#fff;font-weight:bold;
+  font-size:clamp(12px,3.6vw,17px);
+  letter-spacing:.5px;
+  cursor:pointer;
+  box-shadow:0 3px 8px #0004;
+  z-index:4;
+  animation:spinPulse 1.2s ease-in-out infinite;
+  touch-action:manipulation;
+}
+.spin-btn:active:not(:disabled){transform:translate(-50%,-50%) scale(.94)}
+.spin-btn:disabled{
+  cursor:default;opacity:.65;
+  animation:none;filter:grayscale(.35);
+}
+@keyframes spinPulse{
+  0%,100%{box-shadow:0 3px 8px #0004,0 0 0 0 #ff7a9f99}
+  50%{box-shadow:0 3px 8px #0004,0 0 0 9px #ff7a9f00}
+}
+.wheel-result{
+  min-height:56px;
+  font-size:clamp(26px,7vw,40px);
+  font-weight:bold;color:#e0559a;
+  line-height:1.15;
+}
+.wheel-result small{
+  display:block;font-size:14px;color:#7654b8;margin-bottom:2px;
+}
+.wheel-result.pop{animation:wheelPop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes wheelPop{
+  0%{transform:scale(.3);opacity:0}
+  100%{transform:scale(1);opacity:1}
+}
+.confetti-layer{
+  position:fixed;inset:0;
+  overflow:hidden;pointer-events:none;
+  z-index:300;
+}
+.confetti-piece{
+  position:absolute;top:-30px;
+  font-size:22px;line-height:1;
+  animation:confettiFall linear forwards;
+}
+.confetti-piece.block{
+  width:10px;height:14px;border-radius:2px;font-size:0;
+}
+@keyframes confettiFall{
+  0%{transform:translate3d(0,0,0) rotate(0);opacity:1}
+  85%{opacity:1}
+  100%{transform:translate3d(var(--drift,0px),105vh,0) rotate(var(--spin,540deg));opacity:0}
+}
 </style>
 
 </head>
@@ -813,6 +902,20 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
         <p>You finished all the words!</p>
         <div style="font-size:42px">🏆 ⭐ 🏆</div>
         <p id="finalScore"></p>
+
+        <div class="wheel-section" id="wheelSection" hidden>
+          <h3 class="wheel-title">🎡 LUCKY WHEEL 🎡</h3>
+          <p class="wheel-sub" id="wheelSub">Amazing! Every answer was right on the first try!</p>
+          <div class="wheel-wrap">
+            <div class="wheel-pointer"></div>
+            <svg class="wheel-disc" id="wheelSvg" viewBox="0 0 300 300"
+              xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+            <button type="button" class="spin-btn" id="spinBtn"
+              onclick="spinLuckyWheel()">SPIN</button>
+          </div>
+          <div class="wheel-result" id="wheelResult" aria-live="polite"></div>
+        </div>
+
         <button class="again" onclick="restartGame()">PLAY AGAIN</button>
       </section>
     </div>
@@ -843,6 +946,28 @@ function openPopup(id){
 function closePopup(id){
   document.getElementById(id).classList.remove("open");
   audioPlayer.pause();
+
+  // Leaving the quiz before finishing: next time the child starts again from question 1
+  if(id==="bookPopup"&&current<questions.length){
+    resetQuizProgress();
+  }
+}
+
+function resetQuizProgress(){
+  newRound();
+  hideLuckyWheel();
+
+  current=0;
+  correctCount=0;
+  firstTryCount=0;
+  questionMissed=false;
+  answered=false;
+  currentWord=null;
+
+  createQuestions();
+
+  document.getElementById("finishPanel").style.display="none";
+  document.getElementById("quizPanel").style.display="block";
 }
 
 // =================================
@@ -1017,7 +1142,7 @@ const rooms = [
       {name:"Calendar",emoji:"📅",image:"furniture/lich.png",unlock:28},
       {name:"Computer",emoji:"💻",image:"furniture/laptop.png",unlock:30},
       {name:"Desk Lamp",emoji:"🔦",image:"furniture/den.png",unlock:32},
-      {name:"School Bag",emoji:"🎒",image:"furniture/cap.png",unlock:34},
+      {name:"Backpack",emoji:"🎒",image:"furniture/cap.png",unlock:34},
       {name:"Pencil Holder",emoji:"✏️",image:"furniture/pen.png",unlock:36},
     ]
   },
@@ -1049,6 +1174,10 @@ let current=0;
 let currentWord=null;
 let answered=false;
 let correctCount=0;
+let roundId="";
+let roundPerfect=true;
+let firstTryCount=0;
+let questionMissed=false;
 let stars=Number(localStorage.getItem("dreamRoomStars")||0);
 let currentRoom=0;
 let selectedInventory=null;
@@ -1163,6 +1292,7 @@ function showQuestion(autoPlay=true){
 
   currentWord=questions[current];
   answered=false;
+  questionMissed=false;
 
   document.getElementById("questionNumber").textContent=
     `Question ${current+1} / ${questions.length}`;
@@ -1229,6 +1359,7 @@ function checkAnswer(button,item){
   if(item.word===currentWord.word){
     answered=true;
     correctCount++;
+    if(!questionMissed)firstTryCount++;
     stars++;
 
     localStorage.setItem("dreamRoomStars",stars);
@@ -1249,6 +1380,8 @@ function checkAnswer(button,item){
 
   }else{
     button.classList.add("wrong");
+    roundPerfect=false; // wrong on first click -> no Lucky Wheel this round
+    questionMissed=true;
     button.disabled=true;
 
     document.getElementById("feedback").textContent=
@@ -1270,13 +1403,26 @@ function finishGame(){
   document.getElementById("finishPanel").style.display="block";
   document.getElementById("bar").style.width="100%";
 
-  document.getElementById("finalScore").textContent=
-    `You got ${correctCount} correct answers this round and collected ${stars} stars in total!`;
+  const total=questions.length;
+  const percent=total?Math.round(firstTryCount/total*100):0;
+
+  document.getElementById("finalScore").innerHTML=
+    `<strong style="color:#7654b8">📊 RESULTS</strong><br>`+
+    `Correct on the first try: `+
+    `<strong style="font-size:22px;color:#35b875">${firstTryCount} / ${total}</strong> `+
+    `(${percent}%)`;
+
+  setupLuckyWheel();
 }
 
 function restartGame(){
+  newRound();
+  hideLuckyWheel();
+
   current=0;
   correctCount=0;
+  firstTryCount=0;
+  questionMissed=false;
 
   createQuestions();
 
@@ -1284,6 +1430,231 @@ function restartGame(){
   document.getElementById("quizPanel").style.display="block";
 
   showQuestion(true);
+}
+
+// =================================
+// LUCKY WHEEL
+// =================================
+const WHEEL_KEY="dreamRoomLuckyWheel";
+const WHEEL_PRIZES=[1000,2000,3000,4000,5000];
+const WHEEL_COLORS=["#ff6b8b","#ffb62e","#38c985","#3fa4ff","#a56bff"];
+const WHEEL_SPIN_MS=5200;
+let wheelSpinning=false;
+let wheelBuilt=false;
+
+function loadWheelRecord(){
+  try{
+    const r=JSON.parse(localStorage.getItem(WHEEL_KEY)||"null");
+    if(r&&typeof r==="object"&&r.roundId)return r;
+  }catch(error){}
+  return null;
+}
+let wheelRecord=loadWheelRecord();
+
+function saveWheelRecord(){
+  try{
+    if(wheelRecord)localStorage.setItem(WHEEL_KEY,JSON.stringify(wheelRecord));
+  }catch(error){}
+}
+
+function newRound(){
+  roundId=Date.now()+"-"+Math.random().toString(36).slice(2,8);
+  roundPerfect=true;
+}
+newRound();
+
+function formatPrize(value){
+  return (value/1000)+".000đ";
+}
+
+function buildLuckyWheel(){
+  if(wheelBuilt)return;
+  wheelBuilt=true;
+
+  const svg=document.getElementById("wheelSvg");
+  const cx=150,cy=150,r=132;
+  const rad=d=>d*Math.PI/180;
+  let html="";
+
+  // Outer rim
+  html+=`<circle cx="150" cy="150" r="142" fill="#ffd45e" stroke="#f0a020" stroke-width="3"/>`;
+
+  // 5 equal segments of 72 degrees, segment 0 starts at the top
+  WHEEL_PRIZES.forEach((prize,i)=>{
+    const a0=rad(i*72-90),a1=rad((i+1)*72-90);
+    const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0);
+    const x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+
+    html+=`<path d="M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} `+
+      `A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" `+
+      `fill="${WHEEL_COLORS[i]}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`;
+
+    const mid=i*72+36;
+    html+=`<g transform="rotate(${mid} ${cx} ${cy})">`+
+      `<text x="${cx}" y="${cy-88}" text-anchor="middle" dominant-baseline="central" `+
+      `font-family="Arial,sans-serif" font-weight="900" font-size="30" fill="#fff" `+
+      `stroke="#4b2f86" stroke-width="5" paint-order="stroke" stroke-linejoin="round">`+
+      `${formatPrize(prize)}</text></g>`;
+  });
+
+  // Rim lights
+  for(let i=0;i<15;i++){
+    const a=rad(i*24-90+12);
+    html+=`<circle cx="${(cx+137*Math.cos(a)).toFixed(2)}" cy="${(cy+137*Math.sin(a)).toFixed(2)}" `+
+      `r="3.6" fill="${i%2?"#fff":"#ff8fb0"}"/>`;
+  }
+
+  svg.innerHTML=html;
+}
+
+function setWheelRotation(deg,animated){
+  const svg=document.getElementById("wheelSvg");
+  svg.style.transition=animated
+    ?`transform ${WHEEL_SPIN_MS}ms cubic-bezier(.12,.62,.08,1)`
+    :"none";
+  svg.style.transform=`rotate(${deg}deg)`;
+}
+
+// Rotation that puts the centre of prize `index` under the top pointer
+function wheelRestAngle(index){
+  return -(index*72+36);
+}
+
+function launchConfetti(){
+  const layer=document.createElement("div");
+  layer.className="confetti-layer";
+
+  const colors=["#ff6b8b","#ffb62e","#38c985","#3fa4ff","#a56bff"];
+  const icons=["⭐","🌟","🎉","✨"];
+
+  for(let i=0;i<70;i++){
+    const piece=document.createElement("span");
+    piece.className="confetti-piece";
+
+    if(i%3===0){
+      piece.textContent=icons[i%icons.length];
+    }else{
+      piece.classList.add("block");
+      piece.style.background=colors[i%colors.length];
+    }
+
+    piece.style.left=(Math.random()*100)+"%";
+    piece.style.setProperty("--drift",(Math.random()*160-80)+"px");
+    piece.style.setProperty("--spin",(Math.random()*900-450)+"deg");
+    piece.style.animationDuration=(2.2+Math.random()*2)+"s";
+    piece.style.animationDelay=(Math.random()*.7)+"s";
+
+    layer.appendChild(piece);
+  }
+
+  document.body.appendChild(layer);
+  setTimeout(()=>layer.remove(),5200);
+}
+
+function showWheelResult(prize,celebrate){
+  const result=document.getElementById("wheelResult");
+
+  result.innerHTML=`<small>🎉 YOU WON 🎉</small>${formatPrize(prize)}`;
+  result.classList.remove("pop");
+  void result.offsetWidth;
+  result.classList.add("pop");
+
+  if(celebrate)launchConfetti();
+}
+
+function hideLuckyWheel(){
+  document.getElementById("wheelSection").hidden=true;
+  document.getElementById("wheelResult").textContent="";
+
+  const again=document.querySelector("#finishPanel .again");
+  if(again)again.style.display="";
+}
+
+// Called from finishGame(): show the wheel only for a perfect round
+function setupLuckyWheel(){
+  if(wheelSpinning)return;
+
+  const section=document.getElementById("wheelSection");
+  const again=document.querySelector("#finishPanel .again");
+
+  if(!roundPerfect){
+    hideLuckyWheel();
+    return;
+  }
+
+  buildLuckyWheel();
+
+  if(!wheelRecord||wheelRecord.roundId!==roundId){
+    wheelRecord={
+      roundId:roundId,
+      status:"pending",
+      prizeIndex:null,
+      prize:null,
+      seen:false,
+      correctCount:correctCount
+    };
+    saveWheelRecord();
+  }
+
+  const button=document.getElementById("spinBtn");
+  section.hidden=false;
+
+  if(wheelRecord.status==="pending"){
+    setWheelRotation(0,false);
+    document.getElementById("wheelResult").textContent="";
+    button.disabled=false;
+    if(again)again.style.display="none"; // keep the earned spin from being skipped by accident
+  }else{
+    // Already spun in this round: show the saved result, no more spinning
+    setWheelRotation(wheelRestAngle(wheelRecord.prizeIndex),false);
+    button.disabled=true;
+    showWheelResult(wheelRecord.prize,false);
+    wheelRecord.seen=true;
+    saveWheelRecord();
+    if(again)again.style.display="";
+  }
+}
+
+function spinLuckyWheel(){
+  if(wheelSpinning)return;
+  if(!roundPerfect)return;
+  if(!wheelRecord||wheelRecord.roundId!==roundId)return;
+  if(wheelRecord.status!=="pending")return;
+
+  wheelSpinning=true;
+
+  const button=document.getElementById("spinBtn");
+  button.disabled=true;
+  document.getElementById("wheelResult").textContent="";
+
+  // Pick the prize first and save it at once: a reload cannot give a second spin
+  const index=Math.floor(Math.random()*WHEEL_PRIZES.length);
+
+  wheelRecord.status="done";
+  wheelRecord.prizeIndex=index;
+  wheelRecord.prize=WHEEL_PRIZES[index];
+  wheelRecord.seen=false;
+  saveWheelRecord();
+
+  // Many full turns, then stop inside the chosen segment (small random offset)
+  const jitter=(Math.random()-.5)*44;
+  const target=360*6+wheelRestAngle(index)+jitter;
+
+  setWheelRotation(0,false);
+  void document.getElementById("wheelSvg").offsetWidth;
+  setWheelRotation(target,true);
+
+  setTimeout(()=>{
+    wheelSpinning=false;
+
+    wheelRecord.seen=true;
+    saveWheelRecord();
+
+    showWheelResult(WHEEL_PRIZES[index],true);
+
+    const again=document.querySelector("#finishPanel .again");
+    if(again)again.style.display="";
+  },WHEEL_SPIN_MS+150);
 }
 
 // =================================
@@ -2379,6 +2750,17 @@ rooms.forEach((room,index)=>{
 });
 
 createQuestions();
+
+// Restore an earned-but-not-yet-seen Lucky Wheel after a page reload
+if(wheelRecord&&(wheelRecord.status==="pending"||
+   (wheelRecord.status==="done"&&!wheelRecord.seen))){
+  roundId=wheelRecord.roundId;
+  roundPerfect=true;
+  correctCount=Number(wheelRecord.correctCount)||questions.length;
+  firstTryCount=questions.length;
+  current=questions.length;
+}
+
 renderRoomScene();
 updateRoom();
 showQuestion(false);
