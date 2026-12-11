@@ -380,6 +380,16 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   outline:2px dashed #ffb52e;
   outline-offset:4px;border-radius:12px;
 }
+.resize-handle{
+  position:absolute;right:-13px;bottom:-13px;
+  width:28px;height:28px;border:3px solid #fff;border-radius:50%;
+  background:#8065c5;color:#fff;display:none;align-items:center;
+  justify-content:center;font-size:19px;font-weight:bold;line-height:1;
+  box-shadow:0 2px 7px #0004;z-index:50;cursor:nwse-resize;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.placed-item.selected .resize-handle{display:flex}
+.resize-handle:active{background:#6849b2;transform:scale(1.08)}
 .placed-item.character-item{
   width:112px;height:150px;z-index:30;
 }
@@ -442,6 +452,8 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   font-size:16px;font-weight:bold;cursor:pointer;
   touch-action:manipulation;
 }
+
+
 
 /* Icon dấu X trong nút Put Away */
 .put-away-icon{
@@ -692,12 +704,8 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
     </div>
 
     <div class="size-controls" id="sizeControls" hidden>
-      <button type="button" onclick="changeSelectedScale(0.1)"
-        aria-label="Phóng to">＋</button>
-      <button type="button" onclick="changeSelectedScale(-0.1)"
-        aria-label="Thu nhỏ">−</button>
-      <button type="button" onclick="resetSelectedScale()"
-        aria-label="Reset size" title="Reset size">↺</button>
+      <button type="button" class="layer-trigger" onclick="changeSelectedLayer()"
+        aria-label="Bring to Front" title="Bring to Front">⬆ Bring to Front</button>
       <button type="button" class="put-away-btn" onclick="stashSelected()"
         aria-label="Put away" title="Put away">
         <span class="put-away-icon">🗑️</span>
@@ -994,6 +1002,7 @@ let audioPlayer=new Audio();
 let activePointers=new Map();
 let dragState=null;
 let pinchState=null;
+let resizeState=null;
 let objectCounter=1;
 let switchingRoom=false;
 let doorOpening=false;
@@ -1030,7 +1039,9 @@ function loadPlacedItems(){
         id:record.id||makeObjectId(),
         x:Number.isFinite(Number(record.x))?Number(record.x):50,
         y:Number.isFinite(Number(record.y))?Number(record.y):65,
-        scale:Number.isFinite(Number(record.scale))?Number(record.scale):1
+        scale:Number.isFinite(Number(record.scale))?Number(record.scale):1,
+        layer:record.layer!==undefined&&record.layer!==null&&Number.isFinite(Number(record.layer))
+          ?Number(record.layer):entries.indexOf(record)+1
       };
 
       if(record.type==="character" &&
@@ -1620,9 +1631,18 @@ function createPlacedItem(record){
   element.dataset.objectId=record.id;
   element.style.left=record.x+"%";
   element.style.top=record.y+"%";
+  element.style.zIndex=String(Number.isFinite(Number(record.layer))?record.layer:1);
   element.style.setProperty("--item-scale",record.scale||1);
 
   if(record.id===selectedObjectId)element.classList.add("selected");
+
+  const resizeHandle=document.createElement("button");
+  resizeHandle.type="button";
+  resizeHandle.className="resize-handle";
+  resizeHandle.setAttribute("aria-label","Drag to resize");
+  resizeHandle.title="Drag to resize";
+  resizeHandle.textContent="↘";
+  element.appendChild(resizeHandle);
 
   if(record.id===justDroppedId){
     element.classList.add("dropping");
@@ -1671,6 +1691,9 @@ function placeSelectedObject(clientX,clientY){
   if(!selectedInventory)return;
 
   const pos=getRoomPosition(clientX,clientY);
+  const nextLayer=roomObjects().reduce((max,obj)=>
+    Math.max(max,Number.isFinite(Number(obj.layer))?Number(obj.layer):0),0
+  )+1;
   let record;
 
   if(selectedInventory.type==="character"){
@@ -1684,7 +1707,7 @@ function placeSelectedObject(clientX,clientY){
 
     record={
       id:makeObjectId(),type:"character",
-      characterId:character.id,x:pos.x,y:pos.y,scale:1
+      characterId:character.id,x:pos.x,y:pos.y,scale:1,layer:nextLayer
     };
   }else{
     const index=selectedInventory.index;
@@ -1695,7 +1718,7 @@ function placeSelectedObject(clientX,clientY){
 
     record={
       id:makeObjectId(),type:"furniture",
-      roomIndex,index,x:pos.x,y:pos.y,scale:1
+      roomIndex,index,x:pos.x,y:pos.y,scale:1,layer:nextLayer
     };
   }
 
@@ -1712,7 +1735,7 @@ function placeSelectedObject(clientX,clientY){
 
   const info=getObjectInfo(record);
   document.getElementById("roomHint").textContent=
-    `${info.name} is in the room! Drag to move or use + / − to resize.`;
+    `${info.name} is in the room! Drag to move or pull the corner handle to resize.`;
 }
 
 // =================================
@@ -1750,61 +1773,42 @@ function selectedRecord(){
 
 function updateSelectionTools(){
   const record=selectedRecord();
-
-  // Nhóm 3 nút (＋ / − / Put away) hiện hoặc ẩn cùng nhau,
-  // chỉ hiện khi đang chọn một đồ vật trong phòng
   const sizeControls=document.getElementById("sizeControls");
   if(sizeControls){
     sizeControls.hidden=!record;
-    // Đồ vật ở nửa dưới phòng: đưa nhóm nút lên trên để không che đồ vật
     if(record)sizeControls.classList.toggle("at-top",record.y>=60);
   }
 
   const label=document.getElementById("selectedLabel");
   if(!label)return;
-
   if(!record){
     label.textContent="Select an item in the room to edit it.";
     return;
   }
 
   const info=getObjectInfo(record);
-  label.textContent=
-    `${info?info.name:"Object"} · Size: ${Math.round((record.scale||1)*100)}%`;
+  label.textContent=`${info?info.name:"Object"} · Size: ${Math.round((record.scale||1)*100)}%`;
 }
 
-function changeSelectedScale(amount){
+function changeSelectedLayer(){
   const record=selectedRecord();
   if(!record)return;
 
-  record.scale=Math.max(0.35,Math.min(2.8,
-    Math.round(((record.scale||1)+amount)*100)/100
-  ));
+  const objects=roomObjects();
+  objects.forEach((obj,index)=>{
+    obj.layer=(obj.layer===undefined||obj.layer===null||!Number.isFinite(Number(obj.layer)))
+      ?index+1:Number(obj.layer);
+  });
+  const highest=Math.max(0,...objects.map(obj=>obj.layer));
+  record.layer=highest+1;
 
-  const element=document.querySelector(
-    `.placed-item[data-object-id="${record.id}"]`
-  );
-
-  if(element)element.style.setProperty("--item-scale",record.scale);
-
-  savePlacedItems();
-  updateSelectionTools();
-}
-
-function resetSelectedScale(){
-  const record=selectedRecord();
-  if(!record)return;
-
-  record.scale=1;
-
-  const element=document.querySelector(
-    `.placed-item[data-object-id="${record.id}"]`
-  );
-
-  if(element)element.style.setProperty("--item-scale",1);
+  objects.forEach(obj=>{
+    const element=document.querySelector(`.placed-item[data-object-id="${obj.id}"]`);
+    if(element)element.style.zIndex=String(obj.layer);
+  });
 
   savePlacedItems();
-  updateSelectionTools();
+  document.getElementById("roomHint").textContent="Moved to front!";
 }
 
 function stashSelected(){
@@ -1836,6 +1840,26 @@ function handleRoomPointerDown(event){
      event.target.closest(".size-controls"))return;
 
   const room=document.getElementById("room");
+  const resizeHandle=event.target.closest(".resize-handle");
+  if(resizeHandle){
+    const element=resizeHandle.closest(".placed-item");
+    const objectId=element?.dataset.objectId;
+    const record=roomObjects().find(obj=>obj.id===objectId);
+    if(!record)return;
+    event.preventDefault();
+    event.stopPropagation();
+    selectObject(objectId);
+    const rect=element.getBoundingClientRect();
+    const centerX=rect.left+rect.width/2;
+    const centerY=rect.top+rect.height/2;
+    resizeState={
+      pointerId:event.pointerId,objectId,
+      startDistance:Math.max(1,Math.hypot(event.clientX-centerX,event.clientY-centerY)),
+      startScale:record.scale||1,centerX,centerY
+    };
+    try{room.setPointerCapture(event.pointerId)}catch(error){}
+    return;
+  }
   const hitElement=event.target.closest(".placed-item");
   const isTouch=event.pointerType==="touch";
   let objectId=hitElement?hitElement.dataset.objectId:null;
@@ -1897,6 +1921,21 @@ function handleRoomPointerDown(event){
 }
 
 function handlePointerMove(event){
+  if(resizeState&&resizeState.pointerId===event.pointerId){
+    const record=roomObjects().find(obj=>obj.id===resizeState.objectId);
+    if(!record)return;
+    const currentDistance=Math.max(1,Math.hypot(
+      event.clientX-resizeState.centerX,event.clientY-resizeState.centerY
+    ));
+    record.scale=Math.max(0.35,
+      Math.round(resizeState.startScale*(currentDistance/resizeState.startDistance)*100)/100
+    );
+    const element=document.querySelector(`.placed-item[data-object-id="${record.id}"]`);
+    if(element)element.style.setProperty("--item-scale",record.scale);
+    updateSelectionTools();
+    event.preventDefault();
+    return;
+  }
   if(!activePointers.has(event.pointerId))return;
 
   const pointer=activePointers.get(event.pointerId);
@@ -1913,9 +1952,9 @@ function handlePointerMove(event){
     if(points.length>=2){
       const ratio=distanceBetween(points[0],points[1])/pinchState.startDistance;
 
-      record.scale=Math.max(0.35,Math.min(2.8,
+      record.scale=Math.max(0.35,
         Math.round(pinchState.startScale*ratio*100)/100
-      ));
+      );
 
       const element=document.querySelector(
         `.placed-item[data-object-id="${record.id}"]`
@@ -1948,6 +1987,12 @@ function handlePointerMove(event){
 }
 
 function handlePointerUp(event){
+  if(resizeState&&resizeState.pointerId===event.pointerId){
+    resizeState=null;
+    savePlacedItems();
+    updateSelectionTools();
+    return;
+  }
   if(!activePointers.has(event.pointerId))return;
 
   const ended=activePointers.get(event.pointerId);
