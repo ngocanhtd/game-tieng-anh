@@ -592,6 +592,10 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
    BÀI KIỂM TRA
 ================================= */
 .game-top{display:flex;justify-content:space-between;gap:10px}
+.first-wrong{
+  text-align:center;font-size:13px;font-weight:bold;
+  color:#d6455d;margin:6px 0 0;
+}
 .progress{
   height:10px;background:#eee;border-radius:20px;
   overflow:hidden;margin:10px 0
@@ -948,6 +952,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
           <strong id="questionNumber">Question 1</strong>
           <strong id="score">Correct: 0</strong>
         </div>
+        <div class="first-wrong" id="firstWrongCounter" aria-live="polite">Số câu sai lần đầu: 0</div>
         <div class="progress"><div id="bar"></div></div>
         <div id="questionText">Listen and choose the correct picture!</div>
         <button class="listen" onclick="playAudio()">🔊 LISTEN AGAIN</button>
@@ -1042,6 +1047,11 @@ function closePopup(id){
   }
 }
 
+function updateFirstWrongDisplay(){
+  const el=document.getElementById("firstWrongCounter");
+  if(el)el.textContent=`Số câu sai lần đầu: ${firstWrongCount}`;
+}
+
 function resetQuizProgress(){
   newRound();
   hideLuckyWheel();
@@ -1049,6 +1059,8 @@ function resetQuizProgress(){
   current=0;
   correctCount=0;
   firstTryCount=0;
+  firstWrongCount=0;
+  updateFirstWrongDisplay();
   questionMissed=false;
   answered=false;
   currentWord=null;
@@ -1082,7 +1094,7 @@ const words = [
   {word:"cat",image:"img/cat.png",audio:"audio/lop1/unit2.mp3",start:2,end:3,emoji:"🐱",class:"lop1"},
   {word:"chalk",image:"img/chalk.png",audio:"audio/chalk.mp3",emoji:"🖍️"},
   {word:"chicken",image:"img/chicken.png",audio:"audio/lop1/unit5.mp3",start:4,end:5,emoji:"🍗",class:"lop1"},
-  {word:"chip",image:"img/chips.png",audio:"audio/lop1/unit5.mp3",start:2,end:3,emoji:"🍟",class:"lop1"},
+  {word:"chips",image:"img/chips.png",audio:"audio/lop1/unit5.mp3",start:2,end:3,emoji:"🍟",class:"lop1"},
   {word:"circle",image:"img/circle.png",audio:"audio/circle.mp3",emoji:"⚪"},
   {word:"clocks",image:"img/clocks.png",audio:"audio/lop1/unit9.mp3",start:6,end:8,emoji:"🕐"},
   {word:"count",image:"img/count.png",audio:"audio/count.mp3",emoji:"🔢"},
@@ -1258,8 +1270,10 @@ function checkChallengeAnswer(button,item){
     document.getElementById("challengeCorrect").textContent=`Correct: ${c.correct}`;
     document.getElementById("challengeNext").hidden=false;
     audioPlayer.pause();
+    playFeedbackSound("correct");
   }else{
     button.classList.add("wrong");button.disabled=true;
+    playFeedbackSound("wrong");
     document.getElementById("challengeFeedback").textContent="❌ TRY AGAIN! LISTEN AGAIN!";
   }
 }
@@ -1524,6 +1538,7 @@ let roundId="";
 let roundPerfect=true;
 let firstTryCount=0;
 let questionMissed=false;
+let firstWrongCount=0; // số câu có lần trả lời đầu tiên sai
 let stars=Number(localStorage.getItem("dreamRoomStars")||0);
 let currentRoom=0;
 let selectedInventory=null;
@@ -1698,11 +1713,11 @@ function shuffle(array){
 
 // Chế độ bài kiểm tra:
 //   "lop1"    : chỉ từ vựng/chữ cái có class "lop1" (Unit 1-7)
-//   "duckdog" : chỉ 2 từ duck và dog, 10 câu, mỗi câu 2 đáp án
+//   "duckdog" : 4 từ duck, dog, garden, girl, 40 câu (mỗi từ 10 lần), mỗi câu 4 đáp án
 // Muốn hiện lại tất cả từ trong chế độ "lop1": đổi thành const QUIZ_ONLY_CLASS=null;
 const QUIZ_ONLY_CLASS="lop1";
-const DUCKDOG_WORDS=["duck","dog"];
-const DUCKDOG_ROUNDS=20; // mỗi từ được hỏi 5 lần -> 10 câu
+const DUCKDOG_WORDS=["duck","dog","garden","girl"];
+const DUCKDOG_ROUNDS=10; // mỗi từ được hỏi 10 lần -> 40 câu (xáo trộn ngẫu nhiên)
 let quizMode="lop1";
 
 function quizWords(){
@@ -1740,6 +1755,7 @@ function showQuestion(autoPlay=true){
   currentWord=questions[current];
   answered=false;
   questionMissed=false;
+  updateFirstWrongDisplay();
 
   document.getElementById("questionNumber").textContent=
     `Question ${current+1} / ${questions.length}`;
@@ -1753,10 +1769,37 @@ function showQuestion(autoPlay=true){
   document.getElementById("questionText").textContent=
     "Listen and choose the correct picture!";
 
-  const options=shuffle([
-    currentWord,
-    ...shuffle(quizWords().filter(w=>w.word!==currentWord.word)).slice(0,3)
-  ]);
+  // Tạo 4 lựa chọn; Duck và Dog luôn đi cùng nhau nếu một trong hai xuất hiện.
+  const pool=quizWords().filter(w=>w.word!==currentWord.word);
+  const duck=pool.find(w=>w.word==="duck") ||
+    quizWords().find(w=>w.word==="duck");
+  const dog=pool.find(w=>w.word==="dog") ||
+    quizWords().find(w=>w.word==="dog");
+  const isDuckDog=w=>w.word==="duck"||w.word==="dog";
+  const distractors=[];
+
+  // Nếu câu hỏi là Duck hoặc Dog, đưa từ còn lại vào bắt buộc.
+  if(isDuckDog(currentWord)){
+    const partner=pool.find(w=>isDuckDog(w)&&w.word!==currentWord.word);
+    if(partner)distractors.push(partner);
+    const others=shuffle(pool.filter(w=>!isDuckDog(w)));
+    distractors.push(...others.slice(0,3-distractors.length));
+  }else{
+    // Nếu câu hỏi không phải Duck/Dog, chọn đáp án nhiễu theo nhóm:
+    // Duck + Dog là một cặp, các từ khác là lựa chọn đơn.
+    const groups=[];
+    if(duck&&dog)groups.push([duck,dog]);
+    shuffle(pool.filter(w=>!isDuckDog(w))).forEach(w=>groups.push([w]));
+    const shuffledGroups=shuffle(groups);
+    for(const group of shuffledGroups){
+      if(distractors.length+group.length<=3){
+        distractors.push(...group);
+      }
+      if(distractors.length===3)break;
+    }
+  }
+
+  const options=shuffle([currentWord,...distractors].slice(0,4));
 
   const answerArea=document.getElementById("answers");
   answerArea.innerHTML="";
@@ -1796,6 +1839,38 @@ function playAudio(){
   });
 }
 
+// Âm thanh phản hồi đúng/sai: tạo bằng Web Audio nên không cần thêm file.
+// Chạy riêng với audioPlayer (giọng đọc từ vựng) nên không làm hỏng hệ thống đó.
+let sfxContext=null;
+function getSfxContext(){
+  if(sfxContext)return sfxContext;
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!Ctx)return null;
+  try{sfxContext=new Ctx();}catch(error){sfxContext=null;}
+  return sfxContext;
+}
+function sfxTone(ctx,freq,startTime,duration,volume,type){
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,startTime);
+  gain.gain.setValueAtTime(0.0001,startTime);
+  gain.gain.exponentialRampToValueAtTime(volume,startTime+0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001,startTime+duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(startTime);
+  osc.stop(startTime+duration+0.05);
+}
+const SFX_FILES={correct:"audio/correct.mp3",wrong:"audio/wrong.mp3"};
+function playFeedbackSound(kind){
+  try{
+    const a=new Audio(SFX_FILES[kind]);
+    a.volume=0.8;
+    a.play().catch(()=>{});
+  }catch(error){}
+}
+
 function checkAnswer(button,item){
   if(answered||button.disabled)return;
 
@@ -1819,13 +1894,21 @@ function checkAnswer(button,item){
     document.getElementById("score").textContent=`Correct: ${correctCount}`;
 
     audioPlayer.pause();
+    playFeedbackSound("correct");
     updateRoom();
 
   }else{
+    // Chỉ tính 1 lần cho mỗi câu: lần trả lời đầu tiên sai
+    if(!questionMissed){
+      firstWrongCount++;
+      updateFirstWrongDisplay();
+    }
+
     button.classList.add("wrong");
     roundPerfect=false; // wrong on first click -> no Lucky Wheel this round
     questionMissed=true;
     button.disabled=true;
+    playFeedbackSound("wrong");
 
     document.getElementById("feedback").textContent=
       "❌ TRY AGAIN! YOU CAN DO IT!";
@@ -1853,7 +1936,9 @@ function finishGame(){
     `<strong style="color:#7654b8">📊 RESULTS</strong><br>`+
     `Correct on the first try: `+
     `<strong style="font-size:22px;color:#35b875">${firstTryCount} / ${total}</strong> `+
-    `(${percent}%)`;
+    `(${percent}%)<br>`+
+    `Số câu sai lần đầu: `+
+    `<strong style="font-size:22px;color:#d6455d">${firstWrongCount}</strong>`;
 
   setupLuckyWheel();
 }
@@ -1865,6 +1950,8 @@ function restartGame(){
   current=0;
   correctCount=0;
   firstTryCount=0;
+  firstWrongCount=0;
+  updateFirstWrongDisplay();
   questionMissed=false;
 
   createQuestions();
@@ -1879,8 +1966,11 @@ function restartGame(){
 // LUCKY WHEEL
 // =================================
 const WHEEL_KEY="dreamRoomLuckyWheel";
-const WHEEL_PRIZES=[1000,1000,1000,1000,2000,2000,2000,2000,3000,5000];
-const WHEEL_COLORS=["#ff6b8b","#ffb62e","#38c985","#3fa4ff","#a56bff","#ff8b5e","#65c7d0","#f28db2","#8d9df5","#a6c95c"];
+// 6 mức điểm thưởng: 500, 600, 700, 800, 900, 1000 (xếp xen kẽ trên vòng quay,
+// kết quả được chọn ngẫu nhiên đều giữa 6 ô).
+const WHEEL_PRIZES=[500,800,600,1000,700,900];
+const WHEEL_COLORS=["#ff6b8b","#ffb62e","#38c985","#3fa4ff","#a56bff","#65c7d0"];
+const WHEEL_SEG=360/WHEEL_PRIZES.length; // độ rộng mỗi ô
 const WHEEL_SPIN_MS=5200;
 let wheelSpinning=false;
 let wheelBuilt=false;
@@ -1907,7 +1997,15 @@ function newRound(){
 newRound();
 
 function formatPrize(value){
-  return (value/1000)+".000đ";
+  return String(value);
+}
+
+// Vòng quay chỉ hiển thị phần thưởng, không cộng vào số sao hiện tại.
+// Đánh dấu đã xử lý để bản ghi cũ cũng không tự cộng điểm khi tải lại game.
+function awardWheelPrize(){
+  if(!wheelRecord||wheelRecord.status!=="done"||wheelRecord.awarded!==false)return;
+  wheelRecord.awarded=true;
+  saveWheelRecord();
 }
 
 function buildLuckyWheel(){
@@ -1922,9 +2020,9 @@ function buildLuckyWheel(){
   // Outer rim
   html+=`<circle cx="150" cy="150" r="142" fill="#ffd45e" stroke="#f0a020" stroke-width="3"/>`;
 
-  // 10 equal segments of 36 degrees, segment 0 starts at the top
+  // Equal segments (60 degrees each for 6 prizes), segment 0 starts at the top
   WHEEL_PRIZES.forEach((prize,i)=>{
-    const a0=rad(i*36-90),a1=rad((i+1)*36-90);
+    const a0=rad(i*WHEEL_SEG-90),a1=rad((i+1)*WHEEL_SEG-90);
     const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0);
     const x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
 
@@ -1932,10 +2030,10 @@ function buildLuckyWheel(){
       `A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" `+
       `fill="${WHEEL_COLORS[i]}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`;
 
-    const mid=i*36+18;
+    const mid=i*WHEEL_SEG+WHEEL_SEG/2;
     html+=`<g transform="rotate(${mid} ${cx} ${cy})">`+
-      `<text x="${cx}" y="${cy-88}" text-anchor="middle" dominant-baseline="central" `+
-      `font-family="Arial,sans-serif" font-weight="900" font-size="19" fill="#fff" `+
+      `<text x="${cx}" y="${cy-86}" text-anchor="middle" dominant-baseline="central" `+
+      `font-family="Arial,sans-serif" font-weight="900" font-size="27" fill="#fff" `+
       `stroke="#4b2f86" stroke-width="5" paint-order="stroke" stroke-linejoin="round">`+
       `${formatPrize(prize)}</text></g>`;
   });
@@ -1960,7 +2058,7 @@ function setWheelRotation(deg,animated){
 
 // Rotation that puts the centre of prize `index` under the top pointer
 function wheelRestAngle(index){
-  return -(index*36+18);
+  return -(index*WHEEL_SEG+WHEEL_SEG/2);
 }
 
 function launchConfetti(){
@@ -1997,7 +2095,7 @@ function launchConfetti(){
 function showWheelResult(prize,celebrate){
   const result=document.getElementById("wheelResult");
 
-  result.innerHTML=`<small>🎉 YOU WON 🎉</small>${formatPrize(prize)}`;
+  result.innerHTML=`<small>🎉 YOU WON 🎉</small>+${formatPrize(prize)} ⭐`;
   result.classList.remove("pop");
   void result.offsetWidth;
   result.classList.add("pop");
@@ -2049,7 +2147,9 @@ function setupLuckyWheel(){
     if(again)again.style.display="none"; // keep the earned spin from being skipped by accident
   }else{
     // Already spun in this round: show the saved result, no more spinning
-    setWheelRotation(wheelRestAngle(wheelRecord.prizeIndex),false);
+    awardWheelPrize(); // phòng trường hợp tải lại trang khi vòng quay chưa kịp cộng điểm
+    const savedIndex=WHEEL_PRIZES.indexOf(Number(wheelRecord.prize));
+    setWheelRotation(savedIndex>=0?wheelRestAngle(savedIndex):0,false);
     button.disabled=true;
     showWheelResult(wheelRecord.prize,false);
     wheelRecord.seen=true;
@@ -2077,10 +2177,11 @@ function spinLuckyWheel(){
   wheelRecord.prizeIndex=index;
   wheelRecord.prize=WHEEL_PRIZES[index];
   wheelRecord.seen=false;
+  wheelRecord.awarded=false; // điểm sẽ được cộng khi vòng quay dừng
   saveWheelRecord();
 
   // Many full turns, then stop inside the chosen segment (small random offset)
-  const jitter=(Math.random()-.5)*20;
+  const jitter=(Math.random()-.5)*WHEEL_SEG*.55;
   const target=360*6+wheelRestAngle(index)+jitter;
 
   setWheelRotation(0,false);
@@ -2089,6 +2190,9 @@ function spinLuckyWheel(){
 
   setTimeout(()=>{
     wheelSpinning=false;
+
+    // Vòng quay đã dừng: chỉ ghi nhận kết quả, không cộng vào số sao
+    awardWheelPrize();
 
     wheelRecord.seen=true;
     saveWheelRecord();
@@ -3373,6 +3477,9 @@ renderRoomScene();
 updateRoom();
 renderVocabulary();
 showQuestion(false);
+
+// Nếu tải lại trang khi vòng quay đã chọn kết quả nhưng chưa kịp cộng điểm
+awardWheelPrize();
 
 document.getElementById("gameDock").addEventListener("pointerdown",event=>{
   event.stopPropagation();
