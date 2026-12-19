@@ -285,7 +285,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   isolation:isolate;
 }
 .room-panel .room-arrow,
-.room-panel .game-dock,
 .room-panel .size-controls{display:none}
 .room-panel .room-door{pointer-events:none}
 
@@ -319,11 +318,6 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 .dock-button .dock-icon{font-size:25px}
 .dock-button:active{transform:scale(.95)}
 
-/* Icon toàn màn hình */
-.dock-icon .fs-icon{width:1em;height:1em;display:block}
-.dock-button .fs-exit{display:none}
-.dock-button.is-fullscreen .fs-enter{display:none}
-.dock-button.is-fullscreen .fs-exit{display:block}
 #gameDock,
 #gameDock.game-dock,
 #gameDock .dock-button,
@@ -346,6 +340,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 
 /* CAMERA: pan trong căn phòng rộng */
 .room-action-status{
+  display:none!important;
   position:absolute;left:12px;top:48px;z-index:48;
   background:#ffffffd9;border-radius:10px;padding:5px 9px;
   color:#65518e;font-size:11px;font-weight:bold;pointer-events:none;
@@ -577,6 +572,35 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
   font-weight:bold;
 }
 .decor-fallback{display:none;font-size:36px}
+.inventory-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.inventory-tabs button,.room-owner-options button{
+  border:2px solid #e5dcf5;border-radius:18px;background:#fff;
+  color:#65518e;padding:7px 11px;font-weight:bold;cursor:pointer
+}
+.inventory-tabs button.active,.room-owner-options button.active{
+  background:#8065c5;border-color:#8065c5;color:#fff
+}
+.room-settings-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:12px 0;border-bottom:1px solid #eee}
+.room-settings-group>strong,.room-settings-group>label{font-weight:bold;color:#65518e}
+.room-settings-group input[type=color]{width:48px;height:38px;border:0;background:none;cursor:pointer}
+.room-owner-options{display:flex;gap:8px}
+.room-owner-label{position:absolute;left:0;top:calc(100% + 6px);
+  min-width:40px;box-sizing:border-box;text-align:center;
+  background:#ffffffdf;padding:5px 12px;border-radius:12px;
+  box-shadow:0 2px 6px #0001;
+  color:#6a4c99;font-size:17px;font-weight:900;line-height:1.1}
+.room-owner-label:empty{display:none}
+.wall-color-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));
+  gap:8px;flex:1 1 100%}
+.wall-color-btn{display:flex;flex-direction:column;align-items:center;gap:4px;
+  border:3px solid #e5dcf5;border-radius:14px;background:#fff;color:#65518e;
+  padding:6px 4px;font-size:12px;font-weight:bold;cursor:pointer}
+.wall-color-dot{display:block;width:34px;height:34px;border-radius:50%;
+  border:2px solid #0003;box-sizing:border-box}
+.wall-color-btn.active{border-color:#8065c5;background:#efe8ff;
+  box-shadow:0 0 0 2px #8065c5}
+
 .reset-buttons{
   display:flex;gap:8px;justify-content:center;
   margin-top:12px;flex-wrap:wrap;
@@ -854,6 +878,7 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
 
     <div class="stars room-stars">
       ⭐ <span id="starCount">0</span>
+      <div class="room-owner-label" id="roomOwnerLabel"></div>
     </div>
 
     <div class="room-hint" id="roomHint">
@@ -862,22 +887,15 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
     <div class="room-action-status" id="roomLevelLabel"></div>
 
     <div class="game-dock" id="gameDock">
-      <button type="button" class="dock-button" id="fullscreenBtn"
-        aria-label="Toàn màn hình" title="Toàn màn hình">
-        <span class="dock-icon">
-          <svg class="fs-icon fs-enter" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
-          </svg>
-          <svg class="fs-icon fs-exit" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>
-          </svg>
-        </span>
-      </button>
-      <button class="dock-button" onclick="openPopup('avatarPopup')">
+<button class="dock-button"
+  onclick="openPopup('roomSettingsPopup')"
+  title="Room Settings">
+  <span class="dock-icon">🎨</span>
+  Room
+</button>
+
+
+<button class="dock-button" onclick="openPopup('avatarPopup')">
         <span class="dock-icon">🐱</span>
       </button>
       <button class="dock-button" onclick="openPopup('chestPopup')">
@@ -911,6 +929,54 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
     <span id="selectedLabel">Tap an object to edit it.</span>
   </div>
 
+  <div class="game-popup" id="roomSettingsPopup">
+    <div class="popup-content">
+      <div class="popup-header">
+        <h2>🏠 ROOM SETTINGS</h2>
+        <button class="close-popup" onclick="closePopup('roomSettingsPopup')">×</button>
+      </div>
+      <p class="popup-description">Choose whose room this is and customize its wall and floor.</p>
+      <div class="room-settings-group">
+        <strong>Room owner</strong>
+        <div class="room-owner-options">
+          <button type="button" id="ownerNone" onclick="setRoomOwner('')">No label</button>
+          <button type="button" id="ownerN" onclick="setRoomOwner('N')">N</button>
+          <button type="button" id="ownerK" onclick="setRoomOwner('K')">K</button>
+        </div>
+      </div>
+      <div class="room-settings-group">
+        <strong>Wall color</strong>
+        <div class="wall-color-options" id="wallColorOptions">
+          <button type="button" class="wall-color-btn" data-color="#ffffff" aria-pressed="false" onclick="setWallColor('#ffffff')"><span class="wall-color-dot" style="background:#ffffff"></span><span>Trắng</span></button>
+          <button type="button" class="wall-color-btn" data-color="#ffb6d0" aria-pressed="false" onclick="setWallColor('#ffb6d0')"><span class="wall-color-dot" style="background:#ffb6d0"></span><span>Hồng</span></button>
+          <button type="button" class="wall-color-btn" data-color="#e85a5a" aria-pressed="false" onclick="setWallColor('#e85a5a')"><span class="wall-color-dot" style="background:#e85a5a"></span><span>Đỏ</span></button>
+          <button type="button" class="wall-color-btn" data-color="#ffa94d" aria-pressed="false" onclick="setWallColor('#ffa94d')"><span class="wall-color-dot" style="background:#ffa94d"></span><span>Cam</span></button>
+          <button type="button" class="wall-color-btn" data-color="#ffe066" aria-pressed="false" onclick="setWallColor('#ffe066')"><span class="wall-color-dot" style="background:#ffe066"></span><span>Vàng</span></button>
+          <button type="button" class="wall-color-btn" data-color="#7fd67f" aria-pressed="false" onclick="setWallColor('#7fd67f')"><span class="wall-color-dot" style="background:#7fd67f"></span><span>Xanh lá</span></button>
+          <button type="button" class="wall-color-btn" data-color="#6bb6ff" aria-pressed="false" onclick="setWallColor('#6bb6ff')"><span class="wall-color-dot" style="background:#6bb6ff"></span><span>Xanh dương</span></button>
+          <button type="button" class="wall-color-btn" data-color="#b48be0" aria-pressed="false" onclick="setWallColor('#b48be0')"><span class="wall-color-dot" style="background:#b48be0"></span><span>Tím</span></button>
+          <button type="button" class="wall-color-btn" data-color="#a67c52" aria-pressed="false" onclick="setWallColor('#a67c52')"><span class="wall-color-dot" style="background:#a67c52"></span><span>Nâu</span></button>
+          <button type="button" class="wall-color-btn" data-color="#b8b8b8" aria-pressed="false" onclick="setWallColor('#b8b8b8')"><span class="wall-color-dot" style="background:#b8b8b8"></span><span>Xám</span></button>
+        </div>
+      </div>
+      <div class="room-settings-group">
+        <strong>Floor color</strong>
+        <div class="wall-color-options" id="floorColorOptions">
+          <button type="button" class="wall-color-btn" data-color="#ffffff" aria-pressed="false" onclick="setFloorColor('#ffffff')"><span class="wall-color-dot" style="background:#ffffff"></span><span>Trắng</span></button>
+          <button type="button" class="wall-color-btn" data-color="#ffb6d0" aria-pressed="false" onclick="setFloorColor('#ffb6d0')"><span class="wall-color-dot" style="background:#ffb6d0"></span><span>Hồng</span></button>
+          <button type="button" class="wall-color-btn" data-color="#e85a5a" aria-pressed="false" onclick="setFloorColor('#e85a5a')"><span class="wall-color-dot" style="background:#e85a5a"></span><span>Đỏ</span></button>
+          <button type="button" class="wall-color-btn" data-color="#ffa94d" aria-pressed="false" onclick="setFloorColor('#ffa94d')"><span class="wall-color-dot" style="background:#ffa94d"></span><span>Cam</span></button>
+          <button type="button" class="wall-color-btn" data-color="#ffe066" aria-pressed="false" onclick="setFloorColor('#ffe066')"><span class="wall-color-dot" style="background:#ffe066"></span><span>Vàng</span></button>
+          <button type="button" class="wall-color-btn" data-color="#7fd67f" aria-pressed="false" onclick="setFloorColor('#7fd67f')"><span class="wall-color-dot" style="background:#7fd67f"></span><span>Xanh lá</span></button>
+          <button type="button" class="wall-color-btn" data-color="#6bb6ff" aria-pressed="false" onclick="setFloorColor('#6bb6ff')"><span class="wall-color-dot" style="background:#6bb6ff"></span><span>Xanh dương</span></button>
+          <button type="button" class="wall-color-btn" data-color="#b48be0" aria-pressed="false" onclick="setFloorColor('#b48be0')"><span class="wall-color-dot" style="background:#b48be0"></span><span>Tím</span></button>
+          <button type="button" class="wall-color-btn" data-color="#a67c52" aria-pressed="false" onclick="setFloorColor('#a67c52')"><span class="wall-color-dot" style="background:#a67c52"></span><span>Nâu</span></button>
+          <button type="button" class="wall-color-btn" data-color="#b8b8b8" aria-pressed="false" onclick="setFloorColor('#b8b8b8')"><span class="wall-color-dot" style="background:#b8b8b8"></span><span>Xám</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="game-popup" id="avatarPopup">
     <div class="popup-content">
       <div class="popup-header">
@@ -929,10 +995,18 @@ h1{margin:0;color:#7654b8;font-size:clamp(17px,2.5vw,25px)}
         <button class="close-popup" onclick="closePopup('chestPopup')">×</button>
       </div>
       <p class="popup-description">Choose an item, then tap inside the room to place it.</p>
+      <div class="inventory-tabs" id="inventoryTabs">
+        <button type="button" class="active" data-category="all">All</button>
+        <button type="button" data-category="kitchen">Kitchen</button>
+        <button type="button" data-category="living">Living room</button>
+        <button type="button" data-category="girl">Girls' toys</button>
+        <button type="button" data-category="boy">Boys' toys</button>
+        <button type="button" data-category="general">Other</button>
+      </div>
       <div class="decorations" id="decorations"></div>
       <div class="reset-buttons">
         <button class="reset-room-btn" onclick="resetRoom()">🏠 RESET ROOM</button>
-        <button class="reset-all-btn" onclick="resetEverything()">🔄 RESET EVERYTHING</button>
+        <button class="reset-all-btn" onclick="resetStars()">⭐ RESET STARS</button>
       </div>
     </div>
   </div>
@@ -1080,43 +1154,43 @@ const words = [
   {word:"apple",image:"img/apple.png",audio:"audio/lop1/unit3.mp3",start:2,end:3,emoji:"🍎",class:"lop1"},
   {word:"ask",image:"img/ask.png",audio:"audio/ask.mp3",emoji:"❓"},
   {word:"backpack",image:"img/backpack.png",audio:"audio/backpack.mp3",emoji:"🎒"},
-  {word:"bag",image:"img/bag.png",audio:"audio/lop1/unit3.mp3",start:6,end:7,emoji:"🎒",class:"lop1"},
+  {word:"bag",image:"img/bag.png",audio:"audio/cau/unit3-sentences.mp3",start:8,end:11,emoji:"🎒",class:"lop1"},
   {word:"ball",image:"img/ball.png",audio:"audio/lop1/unit1.mp3",start:2,end:3,emoji:"⚽",class:"lop1"},
   {word:"bananas",image:"img/bananas.png",audio:"audio/lop1/unit13.mp3",start:6,end:8,emoji:"🍌"},
-  {word:"bell",image:"img/bell.png",audio:"audio/lop1/unit6.mp3",start:6,end:7,emoji:"🔔",class:"lop1"},
+  {word:"bell",image:"img/bell.png",audio:"audio/cau/unit6.2.mp3",start:7,end:11,emoji:"🔔",class:"lop1"},
   {word:"bike",image:"img/bike.png",audio:"audio/lop1/unit1.mp3",start:6,end:7,emoji:"🚲",class:"lop1"},
-  {word:"bill",image:"img/bill.png",audio:"audio/lop1/unit1.mp3",start:4,end:5,emoji:"🏫"},
+  {word:"bill",image:"img/bill.png",audio:"audio/cau/unit1-sentences.mp3",start:9,end:13,emoji:"🏫"},
   {word:"book",image:"img/book.png",audio:"audio/lop1/unit1.mp3",start:0,end:1,emoji:"📘",class:"lop1"},
   {word:"bus",image:"img/bus.png",audio:"audio/lop1/unit11.mp3",start:10,end:12,emoji:"🚌"},
   {word:"cake",image:"img/cake.png",audio:"audio/lop1/unit2.mp3",start:0,end:1,emoji:"🎂",class:"lop1"},
   {word:"can",image:"img/can.png",audio:"audio/lop1/unit3.mp3",start:4,end:5,emoji:"🥫",class:"lop1"},
-  {word:"car",image:"img/car.png",audio:"audio/lop1/unit2.mp3",start:4,end:5,emoji:"🚗",class:"lop1"},
+  {word:"car",image:"img/car.png",audio:"audio/cau/unit2-sentences.mp3",start:8,end:11,emoji:"🚗",class:"lop1"},
   {word:"cat",image:"img/cat.png",audio:"audio/lop1/unit2.mp3",start:2,end:3,emoji:"🐱",class:"lop1"},
   {word:"chalk",image:"img/chalk.png",audio:"audio/chalk.mp3",emoji:"🖍️"},
-  {word:"chicken",image:"img/chicken.png",audio:"audio/lop1/unit5.mp3",start:4,end:5,emoji:"🍗",class:"lop1"},
+  {word:"chicken",image:"img/chicken.png",audio:"audio/cau/unit5.2.mp3",start:13,end:16,emoji:"🍗",class:"lop1"},
   {word:"chips",image:"img/chips.png",audio:"audio/lop1/unit5.mp3",start:2,end:3,emoji:"🍟",class:"lop1"},
   {word:"circle",image:"img/circle.png",audio:"audio/circle.mp3",emoji:"⚪"},
   {word:"clocks",image:"img/clocks.png",audio:"audio/lop1/unit9.mp3",start:6,end:8,emoji:"🕐"},
   {word:"count",image:"img/count.png",audio:"audio/count.mp3",emoji:"🔢"},
   {word:"cup",image:"img/cup.png",audio:"audio/lop1/unit2.mp3",start:6,end:7,emoji:"🥤",class:"lop1"},
-  {word:"desk",image:"img/desk.png",audio:"audio/lop1/unit4.mp3",start:2,end:3,emoji:"🪑",class:"lop1"},
-  {word:"dog",image:"img/dog.png",audio:"audio/lop1/unit4.mp3",start:6,end:7,emoji:"🐶",class:"lop1"},
+  {word:"desk",image:"img/desk.png",audio:"audio/cau/unit4-sentences.mp3",start:12,end:16,emoji:"🪑",class:"lop1"},
+  {word:"dog",image:"img/dog.png",audio:"audio/cau/unit4-sentences.mp3",start:6,end:12,emoji:"🐶",class:"lop1"},
   {word:"door",image:"img/door.png",audio:"audio/lop1/unit4.mp3",start:4,end:5,emoji:"🚪",class:"lop1"},
   {word:"duck",image:"img/duck.png",audio:"audio/lop1/unit4.mp3",start:0,end:1,emoji:"🦆",class:"lop1"},
   {word:"eight",image:"img/eight.png",audio:"audio/eight.mp3",emoji:"8️⃣"},
   {word:"eraser",image:"img/eraser.png",audio:"audio/eraser.mp3",emoji:"🧽"},
   {word:"face",image:"img/face.png",audio:"audio/lop1/unit15.mp3",start:4,end:6,emoji:"😊"},
   {word:"father",image:"img/father.png",audio:"audio/lop1/unit15.mp3",start:8,end:10,emoji:"👨"},
-  {word:"fish",image:"img/fish.png",audio:"audio/lop1/unit5.mp3",start:0,end:1,emoji:"🐟",class:"lop1"},
+  {word:"fish",image:"img/fish.png",audio:"audio/cau/unit5.2.mp3",start:7,end:10,emoji:"🐟",class:"lop1"},
   {word:"five",image:"img/five.png",audio:"audio/five.mp3",emoji:"5️⃣"},
   {word:"foot",image:"img/foot.png",audio:"audio/lop1/unit15.mp3",start:6,end:8,emoji:"🦶"},
   {word:"football",image:"img/football.png",audio:"audio/lop1/unit15.mp3",start:10,end:12,emoji:"⚽"},
   {word:"four",image:"img/four.png",audio:"audio/four.mp3",emoji:"4️⃣"},
-  {word:"garden",image:"img/garden.png",audio:"audio/lop1/unit7.mp3",start:6,end:7,emoji:"🌷",class:"lop1"},
-  {word:"gate",image:"img/gate.png",audio:"audio/lop1/unit7.mp3",start:4,end:5,emoji:"🚪",class:"lop1"},
+  {word:"garden",image:"img/garden.png",audio:"audio/cau/unit7.2.mp3",start:20,end:24,emoji:"🌷",class:"lop1"},
+  {word:"gate",image:"img/gate.png",audio:"audio/cau/unit7.2.mp3",start:7,end:9,emoji:"🚪",class:"lop1"},
   {word:"girl",image:"img/girl.png",audio:"audio/lop1/unit7.mp3",start:2,end:3,emoji:"👧",class:"lop1"},
   {word:"glue",image:"img/glue.png",audio:"audio/glue.mp3",emoji:"🧴"},
-  {word:"goat",image:"img/goat.png",audio:"audio/lop1/unit7.mp3",start:0,end:1,emoji:"🐐",class:"lop1"},
+  {word:"goat",image:"img/goat.png",audio:"audio/cau/unit7.2.mp3",start:12,end:15,emoji:"🐐",class:"lop1"},
   {word:"hair",image:"img/hair.png",audio:"audio/lop1/unit8.mp3",start:4,end:6,emoji:"💇"},
   {word:"hand",image:"img/hand.png",audio:"audio/lop1/unit8.mp3",start:8,end:10,emoji:"✋"},
   {word:"hat",image:"img/hat.png",audio:"audio/lop1/unit3.mp3",start:0,end:1,emoji:"👒",class:"lop1"},
@@ -1129,7 +1203,7 @@ const words = [
   {word:"locks",image:"img/locks.png",audio:"audio/lop1/unit9.mp3",start:4,end:6,emoji:"🔒"},
   // Unit 10 (Mm): thời gian start/end là ước lượng theo thứ tự trong sách, cần kiểm tra lại
   {word:"mango",image:"img/mango.png",audio:"audio/lop1/unit10.mp3",start:4,end:6,emoji:"🥭"},
-  {word:"milk",image:"img/milk.png",audio:"audio/lop1/unit5.mp3",start:6,end:7,emoji:"🥛",class:"lop1"},
+  {word:"milk",image:"img/milk.png",audio:"audio/cau/unit5.2.mp3",start:19,end:21,emoji:"🥛",class:"lop1"},
   {word:"minus",image:"img/minus.png",audio:"audio/minus.mp3",emoji:"➖"},
   {word:"monkey",image:"img/monkey.png",audio:"audio/lop1/unit10.mp3",start:6,end:8,emoji:"🐵"},
   // Unit 9 (Oo): mops, pots - ước lượng
@@ -1143,8 +1217,8 @@ const words = [
   {word:"one",image:"img/one.png",audio:"audio/one.mp3",emoji:"1️⃣"},
   {word:"paint",image:"img/paint.png",audio:"audio/paint.mp3",emoji:"🎨"},
   {word:"paper",image:"img/paper.png",audio:"audio/paper.mp3",emoji:"📄"},
-  {word:"pen",image:"img/pen.png",audio:"audio/lop1/unit6.mp3",start:4,end:5,emoji:"🖊️",class:"lop1"},
-  {word:"pencil",image:"img/pencil.png",audio:"audio/lop1/unit6.mp3",start:2,end:3,emoji:"✏️",class:"lop1"},
+  {word:"pen",image:"img/pen.png",audio:"audio/cau/unit6.2.mp3",start:17,end:20,emoji:"🖊️",class:"lop1"},
+  {word:"pencil",image:"img/pencil.png",audio:"audio/cau/unit6.2.mp3",start:13,end:17,emoji:"✏️",class:"lop1"},
   {word:"pencil case",image:"img/pencil_case.png",audio:"audio/pencil_case.mp3",emoji:"🖊️"},
   {word:"plus",image:"img/plus.png",audio:"audio/plus.mp3",emoji:"➕"},
   {word:"point",image:"img/point.png",audio:"audio/point.mp3",emoji:"👆"},
@@ -1270,10 +1344,8 @@ function checkChallengeAnswer(button,item){
     document.getElementById("challengeCorrect").textContent=`Correct: ${c.correct}`;
     document.getElementById("challengeNext").hidden=false;
     audioPlayer.pause();
-    playFeedbackSound("correct");
   }else{
     button.classList.add("wrong");button.disabled=true;
-    playFeedbackSound("wrong");
     document.getElementById("challengeFeedback").textContent="❌ TRY AGAIN! LISTEN AGAIN!";
   }
 }
@@ -1450,7 +1522,44 @@ const rooms = [
       {name:"Teddy Bear",emoji:"🧸",image:"furniture/gau.png",unlock:53},
       {name:"Building Blocks",emoji:"🧱",image:"furniture/block.png",unlock:55},
       {name:"Swing",emoji:"🎠",image:"furniture/swing.png",unlock:57},
-{name:"Shelf",emoji:"🧱",image:"furniture/ke.png",unlock:55}    ]
+{name:"Shelf",emoji:"🧱",image:"furniture/ke.png",unlock:55},
+      // Kitchen furniture and appliances
+      {name:"Refrigerator",emoji:"🧊",image:"furniture/kitchen/fridge.png",unlock:58,category:"kitchen"},
+      {name:"Stove",emoji:"🍳",image:"furniture/kitchen/stove.png",unlock:60,category:"kitchen"},
+      {name:"Kitchen Sink",emoji:"🚰",image:"furniture/kitchen/sink.png",unlock:62,category:"kitchen"},
+      {name:"Dining Table",emoji:"🍽️",image:"furniture/kitchen/dining_table.png",unlock:64,category:"kitchen"},
+      {name:"Dining Chair",emoji:"🪑",image:"furniture/kitchen/dining_chair.png",unlock:65,category:"kitchen"},
+      {name:"Microwave",emoji:"♨️",image:"furniture/kitchen/microwave.png",unlock:67,category:"kitchen"},
+      {name:"Kitchen Cabinet",emoji:"🗄️",image:"furniture/kitchen/cabinet.png",unlock:69,category:"kitchen"},
+      {name:"Toaster",emoji:"🍞",image:"furniture/kitchen/toaster.png",unlock:70,category:"kitchen"},
+      {name:"Living Room Sofa",emoji:"🛋️",image:"furniture/living/sofa.png",unlock:72,category:"living"},
+      {name:"TV Stand",emoji:"📺",image:"furniture/living/tv_stand.png",unlock:74,category:"living"},
+      
+      {name:"Dollhouse",emoji:"🏠",image:"furniture/toys/dollhouse.png",unlock:84,category:"girl"},
+{name:"Doll",emoji:"🏠",image:"furniture/toys/doll1.png",unlock:84,category:"girl"},
+{name:"Doll",emoji:"🏠",image:"furniture/toys/doll2.png",unlock:84,category:"girl"},
+{name:"Doll",emoji:"🏠",image:"furniture/toys/doll3.png",unlock:84,category:"girl"},
+{name:"Doll",emoji:"🏠",image:"furniture/toys/doll4.png",unlock:84,category:"girl"},
+{name:"Doll",emoji:"🏠",image:"furniture/toys/doll5.png",unlock:84,category:"girl"},
+{name:"Doll",emoji:"🏠",image:"furniture/toys/doll6.png",unlock:84,category:"girl"},
+{name:"Doll",emoji:"🏠",image:"furniture/toys/doll7.png",unlock:84,category:"girl"},
+{name:"Doll",emoji:"🏠",image:"furniture/toys/doll8.png",unlock:84,category:"girl"},
+      {name:"Teddy Stroller",emoji:"🛒",image:"furniture/toys/doll_stroller.png",unlock:86,category:"girl"},
+      {name:"Tea Set",emoji:"🫖",image:"furniture/toys/tea_set.png",unlock:88,category:"girl"},
+      {name:"Vanity Table",emoji:"🪞",image:"furniture/toys/vanity.png",unlock:90,category:"girl"},
+      {name:"Plush Unicorn",emoji:"🦄",image:"furniture/toys/unicorn.png",unlock:92,category:"girl"},
+      {name:"Race Car",emoji:"🏎️",image:"furniture/toys/race_car.png",unlock:84,category:"boy"},
+ {name:"Robot",emoji:"🏎️",image:"furniture/toys/robot1.png",unlock:84,category:"boy"},
+      {name:"Robot",emoji:"🤖",image:"furniture/toys/robot2.png",unlock:86,category:"boy"},
+{name:"Robot",emoji:"🏎️",image:"furniture/toys/robot3.png",unlock:84,category:"boy"},
+{name:"Robot",emoji:"🏎️",image:"furniture/toys/robot4.png",unlock:84,category:"boy"},
+{name:"Robot",emoji:"🏎️",image:"furniture/toys/robot5.png",unlock:84,category:"boy"},
+{name:"Robot",emoji:"🏎️",image:"furniture/toys/robot6.png",unlock:84,category:"boy"},
+      {name:"Dinosaur",emoji:"🦖",image:"furniture/toys/dinosaur.png",unlock:88,category:"boy"},
+      {name:"Building Blocks Set",emoji:"🧱",image:"furniture/toys/building_set.png",unlock:90,category:"boy"},
+      {name:"Toy Airplane",emoji:"✈️",image:"furniture/toys/airplane.png",unlock:92,category:"boy"},
+      {name:"Toy Train Set",emoji:"🚂",image:"furniture/toys/train_set.png",unlock:94,category:"boy"}
+    ]
   }
 ];
 
@@ -1470,6 +1579,90 @@ const EXPANSION_KEY="dreamRoomExpansionLevels";
 const CAMERA_KEY="dreamRoomCameraPositions";
 let expansionLevels={};
 let cameraPositions={};
+const ROOM_SETTINGS_KEY="dreamRoomPerRoomSettings";
+let roomSettings={};
+try{roomSettings=JSON.parse(localStorage.getItem(ROOM_SETTINGS_KEY)||"{}")||{}}catch(error){roomSettings={}}
+function getRoomSettings(index=currentRoom){
+  const id=rooms[index]?.id;
+  if(!id)return {};
+  if(!roomSettings[id])roomSettings[id]={};
+  return roomSettings[id];
+}
+function saveRoomSettings(){
+  try{localStorage.setItem(ROOM_SETTINGS_KEY,JSON.stringify(roomSettings));}catch(error){}
+}
+function setRoomOwner(owner){
+  const settings=getRoomSettings();
+  settings.owner=owner==="N"||owner==="K"?owner:"";
+  saveRoomSettings();
+  renderRoomDoors();
+  updateRoomSettingsUI();
+}
+function setRoomColor(type,color){
+  if(type!=="wall"&&type!=="floor")return;
+  const settings=getRoomSettings();
+  settings[type]=color;
+  saveRoomSettings();
+  applyRoomColors();
+}
+function setWallColor(color){
+  setRoomColor("wall",color);
+  updateRoomSettingsUI();
+}
+function setFloorColor(color){
+  setRoomColor("floor",color);
+  updateRoomSettingsUI();
+}
+function updateRoomOwnerLabel(){
+  const label=document.getElementById("roomOwnerLabel");
+  if(!label)return;
+  const owner=getRoomSettings().owner;
+  label.textContent=owner==="N"||owner==="K"?owner:"";
+}
+function applyRoomColors(){
+  const room=document.getElementById("room");
+  if(!room||!rooms[currentRoom])return;
+  const settings=getRoomSettings();
+  const wall=settings.wall||null;
+  const floor=settings.floor||null;
+  if(wall||floor){
+    const wallColor=wall||getDefaultWallColor(currentRoom);
+    const floorColor=floor||getDefaultFloorColor(currentRoom);
+    room.style.background=`repeating-linear-gradient(90deg,transparent 0 95px,#ffffff0a 95px 97px),linear-gradient(to bottom,${wallColor} 0%,${wallColor} 71%,${floorColor} 71%,${floorColor} 100%)`;
+    room.style.setProperty("--custom-wall",wallColor);
+    room.style.setProperty("--custom-floor",floorColor);
+  }else{
+    room.style.background="";
+  }
+}
+function getDefaultWallColor(index){
+  const theme=rooms[index]?.theme;
+  return theme==="study"?"#e4f2ff":theme==="playroom"?"#ffedf3":"#fff0d9";
+}
+function getDefaultFloorColor(index){
+  const theme=rooms[index]?.theme;
+  return theme==="study"?"#c6a17e":theme==="playroom"?"#d4b092":"#d9ad7d";
+}
+function updateRoomSettingsUI(){
+  const settings=getRoomSettings();
+  ["ownerNone","ownerN","ownerK"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.classList.toggle("active",
+      (id==="ownerNone"&&!settings.owner)||(id==="ownerN"&&settings.owner==="N")||(id==="ownerK"&&settings.owner==="K"));
+  });
+  const savedWall=String(settings.wall||"").toLowerCase();
+  document.querySelectorAll("#wallColorOptions .wall-color-btn").forEach(btn=>{
+    const on=!!savedWall&&btn.dataset.color===savedWall;
+    btn.classList.toggle("active",on);
+    btn.setAttribute("aria-pressed",on?"true":"false");
+  });
+  const savedFloor=String(settings.floor||"").toLowerCase();
+  document.querySelectorAll("#floorColorOptions .wall-color-btn").forEach(btn=>{
+    const on=!!savedFloor&&btn.dataset.color===savedFloor;
+    btn.classList.toggle("active",on);
+    btn.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
 try{expansionLevels=JSON.parse(localStorage.getItem(EXPANSION_KEY)||"{}")||{}}catch(error){}
 try{cameraPositions=JSON.parse(localStorage.getItem(CAMERA_KEY)||"{}")||{}}catch(error){}
 rooms.forEach((r,i)=>{if(!r.id)r.id=["bedroom","study","playroom"][i]||`room-${i}`;});
@@ -1839,37 +2032,6 @@ function playAudio(){
   });
 }
 
-// Âm thanh phản hồi đúng/sai: tạo bằng Web Audio nên không cần thêm file.
-// Chạy riêng với audioPlayer (giọng đọc từ vựng) nên không làm hỏng hệ thống đó.
-let sfxContext=null;
-function getSfxContext(){
-  if(sfxContext)return sfxContext;
-  const Ctx=window.AudioContext||window.webkitAudioContext;
-  if(!Ctx)return null;
-  try{sfxContext=new Ctx();}catch(error){sfxContext=null;}
-  return sfxContext;
-}
-function sfxTone(ctx,freq,startTime,duration,volume,type){
-  const osc=ctx.createOscillator();
-  const gain=ctx.createGain();
-  osc.type=type;
-  osc.frequency.setValueAtTime(freq,startTime);
-  gain.gain.setValueAtTime(0.0001,startTime);
-  gain.gain.exponentialRampToValueAtTime(volume,startTime+0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001,startTime+duration);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(startTime);
-  osc.stop(startTime+duration+0.05);
-}
-const SFX_FILES={correct:"audio/correct.mp3",wrong:"audio/wrong.mp3"};
-function playFeedbackSound(kind){
-  try{
-    const a=new Audio(SFX_FILES[kind]);
-    a.volume=0.8;
-    a.play().catch(()=>{});
-  }catch(error){}
-}
 
 function checkAnswer(button,item){
   if(answered||button.disabled)return;
@@ -1894,7 +2056,6 @@ function checkAnswer(button,item){
     document.getElementById("score").textContent=`Correct: ${correctCount}`;
 
     audioPlayer.pause();
-    playFeedbackSound("correct");
     updateRoom();
 
   }else{
@@ -1908,7 +2069,6 @@ function checkAnswer(button,item){
     roundPerfect=false; // wrong on first click -> no Lucky Wheel this round
     questionMissed=true;
     button.disabled=true;
-    playFeedbackSound("wrong");
 
     document.getElementById("feedback").textContent=
       "❌ TRY AGAIN! YOU CAN DO IT!";
@@ -2208,6 +2368,8 @@ function spinLuckyWheel(){
 // MÀU TƯỜNG CỦA PHÒNG KẾ TIẾP
 // =================================
 function getRoomWallColor(roomIndex){
+  const saved=roomSettings?.[rooms[roomIndex]?.id]?.wall;
+  if(saved)return saved;
   const theme=rooms[roomIndex]?.theme;
 
   if(theme==="study")return "#e4f2ff";
@@ -2227,6 +2389,7 @@ function renderRoomDoors(){
 
   left.hidden=currentRoom===0;
   right.hidden=currentRoom===rooms.length-1;
+  updateRoomOwnerLabel();
 
   if(currentRoom>0){
     left.style.setProperty(
@@ -2410,7 +2573,10 @@ function renderRoomScene(){
   const room=document.getElementById("room");
 
   room.className="room "+rooms[currentRoom].theme;
+  room.style.background="";
   room.style.transition="none";
+  applyRoomColors();
+  updateRoomSettingsUI();
   document.getElementById("roomTitle").textContent=
     `${rooms[currentRoom].emoji} ${rooms[currentRoom].name}`;
   const levelLabel=document.getElementById("roomLevelLabel");
@@ -2448,15 +2614,31 @@ function renderRoomTabs(){
   updateRoomArrows();
 }
 
+let currentInventoryCategory="all";
+function setupInventoryTabs(){
+  const tabs=document.getElementById("inventoryTabs");
+  if(!tabs||tabs.dataset.ready)return;
+  tabs.dataset.ready="1";
+  tabs.querySelectorAll("button").forEach(button=>{
+    button.addEventListener("click",()=>{
+      currentInventoryCategory=button.dataset.category||"all";
+      tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b===button));
+      renderDecorations();
+    });
+  });
+}
 function renderDecorations(){
   const area=document.getElementById("decorations");
   area.innerHTML="";
+  setupInventoryTabs();
 
   const sharedItems=rooms.flatMap((room,roomIndex)=>
     room.furniture.map((item,index)=>({item,roomIndex,index}))
   );
 
   sharedItems.forEach(({item,roomIndex,index})=>{
+    const category=item.category||"general";
+    if(currentInventoryCategory!=="all"&&category!==currentInventoryCategory)return;
     const unlocked=stars>=item.unlock;
 
     const button=document.createElement("button");
@@ -3411,35 +3593,18 @@ function resetRoom(){
   document.getElementById("roomHint").textContent=`${rooms[currentRoom].name} is empty. Its size and other rooms are safe! ⭐`;
 }
 
-function resetEverything(){
-  if(!confirm("Reset EVERYTHING? All stars, decorations, custom rooms and room expansions will be lost!"))return;
+function resetStars(){
+  if(!confirm("Reset stars to 0? Items in the treasure chest will be locked again. Items already placed in the rooms will be kept!"))return;
 
+  // Only the star count is reset. Placed items, rooms, room sizes,
+  // room settings and everything else stay exactly as they are.
   stars=0;
-  placed={};
-  // Reset Everything also removes custom rooms and room expansion progress.
-  for(let i=rooms.length-1;i>=3;i--)rooms.splice(i,1);
-  expansionLevels={};cameraPositions={};cameraX=0;
-  rooms.forEach((room,index)=>{placed[index]=[];});
-  localStorage.removeItem("dreamRoomCustomRooms");
-  localStorage.removeItem(EXPANSION_KEY);
-  localStorage.removeItem(CAMERA_KEY);
-
-  selectedInventory=null;
-  selectedObjectId=null;
-  currentRoom=0;
-  doorOpening=false;
-
   localStorage.removeItem("dreamRoomStars");
 
-  savePlacedItems();
+  selectedInventory=null;
 
-  renderRoomScene();
   updateRoom();
-
   closePopup("chestPopup");
-
-  document.getElementById("roomHint").textContent=
-    "Welcome back! All rooms are ready to decorate!";
 }
 
 // =================================
@@ -3487,71 +3652,6 @@ document.getElementById("gameDock").addEventListener("pointerdown",event=>{
 window.addEventListener("resize",()=>{
   applyRoomSize();
 });
-
-// =================================
-// TOÀN MÀN HÌNH
-// =================================
-(function setupFullscreenButton(){
-  const button=document.getElementById("fullscreenBtn");
-  if(!button)return;
-
-  const root=document.documentElement;
-
-  const requestFn=root.requestFullscreen||root.webkitRequestFullscreen;
-  const exitFn=document.exitFullscreen||document.webkitExitFullscreen;
-
-  const allowed=document.fullscreenEnabled!==false&&
-                document.webkitFullscreenEnabled!==false;
-
-  if(!requestFn||!exitFn||!allowed){
-    button.style.display="none";
-    return;
-  }
-
-  function isFullscreen(){
-    return !!(
-      document.fullscreenElement||
-      document.webkitFullscreenElement
-    );
-  }
-
-  function updateFullscreenButton(){
-    const on=isFullscreen();
-
-    button.classList.toggle("is-fullscreen",on);
-
-    const label=on?"Thoát toàn màn hình":"Toàn màn hình";
-
-    button.setAttribute("aria-label",label);
-    button.title=label;
-  }
-
-  function toggleFullscreen(){
-    try{
-      let result;
-
-      if(isFullscreen()){
-        result=exitFn.call(document);
-      }else{
-        result=requestFn.call(root);
-      }
-
-      if(result&&typeof result.catch==="function"){
-        result.catch(()=>{});
-      }
-
-    }catch(error){}
-  }
-
-  button.addEventListener("click",toggleFullscreen);
-
-  document.addEventListener("fullscreenchange",updateFullscreenButton);
-  document.addEventListener("webkitfullscreenchange",updateFullscreenButton);
-
-  updateFullscreenButton();
-})();
-
-
 
 </script>
 </body>
